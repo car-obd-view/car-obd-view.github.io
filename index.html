@@ -531,7 +531,7 @@ function drawCar(kw,out,inn){
  if(key!==cvKey){cvKey=key;const col=out?Y:inn?'#4ce0c0':'#6d858b';
   const flow=(d,k,co)=>d?`<path d="${d}" fill="none" stroke="${co}" stroke-width="13" opacity=".16" stroke-linecap="round"/><path d="${d}" fill="none" stroke="${co}" stroke-width="5" opacity=".75" stroke-linecap="round"/><path class="${k}" d="${d}" fill="none" stroke="#fffbe8" stroke-width="3" stroke-linecap="round" stroke-dasharray="5 15"/>`:'';
   // 標籤：左上＝右後、左＝右前、下＝左前、右＝左後（車頭朝左下）
-  const LB=[[4,s.w[0][1]-66],[s.w[1][0]+34,s.w[1][1]+12],[24,Math.max(207,s.w[2][1]-72)-(CAR==='rz'?26:0)],[276,s.w[3][1]+44]],nm=['右前','左前','右後','左後'];
+  const LB=[[4,s.w[0][1]-66-(CAR==='rz'?27:0)],[s.w[1][0]+34,s.w[1][1]+12],[24,Math.max(207,s.w[2][1]-72)],[276,s.w[3][1]+44]],nm=['右前','左前','右後','左後'];
   LB[1][0]=Math.min(LB[1][0],270);
   const tag=LB.map(([x,y],i)=>{const w=s.w[i],ex=i===1||i===3?x+(i===3?30:0):x+(i===0?40:80),ey=i===3?y:i===1?y+20:i===0?y+40:y+20;
    return `<path d="M${ex} ${ey}L${w[0].toFixed(1)} ${w[1].toFixed(1)}" stroke="#35e0a1" stroke-width="1.2" opacity=".7"/><circle cx="${w[0].toFixed(1)}" cy="${w[1].toFixed(1)}" r="3" fill="#35e0a1"/><rect id="tb${i}" x="${x}" y="${y}" width="80" height="40" rx="9" fill="#0a1f1c" fill-opacity=".9" stroke="#2f8f72" stroke-width="1.2"/>`+T('tp'+i,x+8,y+28,'font-size="23" font-weight="600"')+`<text x="${x+44}" y="${y+17}" class="m" font-size="13">${nm[i]}</text>`+T('tt'+i,x+44,y+33,'class="m" font-size="13"')}).join('');
