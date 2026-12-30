@@ -1,0 +1,797 @@
+<!doctype html>
+<html lang="zh-Hant"><head><meta charset="utf-8">
+<title>Prius PHEV 儀表</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="apple-mobile-web-app-title" content="OBD 儀表">
+<style>
+:root{color-scheme:dark;--bg:#11191b;--pl:#1c282b;--ln:#324246;--ink:#f1f5f3;--mu:#a5b5b4;--go:#ff8a5c;--in:#58d0b4;--hi:#ffd85a}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 -apple-system,"PingFang TC","Microsoft JhengHei",sans-serif;display:flex;flex-direction:column;-webkit-text-size-adjust:100%}
+header{display:flex;gap:10px;align-items:center;padding:calc(10px + env(safe-area-inset-top)) 16px 10px}
+h1{font-size:18px;margin:0;flex:1}
+main{flex:1;overflow:auto;padding:4px 16px 24px;max-width:760px;width:100%;margin:auto}
+button,input{font:inherit;color:inherit;border-radius:12px;min-height:44px;border:1px solid var(--ln);background:var(--pl);padding:8px 14px}
+button.p{background:var(--hi);color:#1b1a10;border-color:var(--hi);font-weight:600}
+button:disabled{opacity:.45}:focus-visible{outline:3px solid var(--hi);outline-offset:2px}
+nav{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));border-top:1px solid var(--ln);background:var(--pl);padding-bottom:env(safe-area-inset-bottom)}
+nav button{border:0;background:none;border-radius:0;padding:10px 0;min-height:54px;color:var(--mu);font-size:15px}
+nav button[aria-selected=true]{color:var(--hi);font-weight:700;box-shadow:inset 0 3px var(--hi)}
+#st{font-size:14px;color:var(--mu);margin:0 0 8px;min-height:21px}#st.bad{color:var(--go)}
+section[hidden]{display:none}summary{min-height:44px;padding:10px 0;font-size:17px;border-bottom:1px solid var(--ln)}#am{min-height:24px}h2{font-size:18px;margin:20px 0 8px}
+.pw{text-align:center;padding:2px 0 0}.pw b{font-size:54px;line-height:1;font-weight:700;font-variant-numeric:tabular-nums}.pw i{font-style:normal;font-size:22px;color:var(--mu)}
+#dir{font-size:20px;font-weight:600}
+.bar{position:relative;height:26px;background:var(--pl);border-radius:8px;overflow:hidden;margin:10px 0 4px}.bar u{position:absolute;top:0;bottom:0;left:50%;width:0}.bar s{position:absolute;left:50%;top:0;bottom:0;width:2px;background:var(--ink)}
+.sc{display:flex;justify-content:space-between;font-size:13px;color:var(--mu)}
+.g{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1px;background:var(--ln);border-radius:14px;overflow:hidden;margin-top:14px}
+.g div{background:var(--pl);padding:11px 14px}.g span{display:block;font-size:14px;color:var(--mu)}.g b{font-size:25px;font-weight:600;font-variant-numeric:tabular-nums}.g small{color:var(--mu);font-size:14px;margin-left:4px}
+#et,#tpn{margin-top:4px}.gd{color:var(--in)!important}.wn{color:var(--hi)!important}.bd{color:var(--go)!important}#ev{height:auto}#ev text{fill:var(--mu);font-size:11px}#ev .y{fill:var(--ink);font-size:12px;font-weight:700}#g2{grid-template-columns:repeat(3,minmax(0,1fr))}@media(min-width:700px){#g0{grid-template-columns:repeat(5,minmax(0,1fr))}}
+#cb{display:grid;grid-template-columns:repeat(9,minmax(0,1fr));gap:4px;margin-top:14px}
+#cb div{background:var(--pl);border-radius:6px;text-align:center;padding:5px 0;font-size:13px;line-height:1.25;font-variant-numeric:tabular-nums}#cb em{font-style:normal;color:var(--mu);display:block}
+#cb .lo{background:var(--go);color:#1c0e07}#cb .hi{background:var(--in);color:#06211b}#cb .lo em,#cb .hi em{color:inherit}
+svg{width:100%;height:170px;display:block;background:var(--pl);border-radius:14px;margin-top:14px}
+#cv{height:auto;max-width:460px;margin:0 auto;background:radial-gradient(circle at 50% 62%,#0d2b26,#070f12 72%);border-radius:18px}#cv text{fill:var(--ink);font-variant-numeric:tabular-nums}#g0>:last-child:nth-child(odd){grid-column:1/-1}#cv .m{fill:var(--mu)}#cv .h{paint-order:stroke;stroke:#06110f;stroke-width:3.5px;stroke-linejoin:round}.ff{animation:fl .9s linear infinite}.fb{animation:fl .9s linear infinite reverse}@keyframes fl{to{stroke-dashoffset:-20}}@media(prefers-reduced-motion:reduce){.ff,.fb{animation:none}}
+#car{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;padding:0 16px 8px;max-width:760px;width:100%;margin:0 auto}#car button{padding:6px 4px;font-size:15px}#car [aria-checked=true]{border-color:var(--hi);color:var(--hi);font-weight:700}
+p{margin:10px 0}.n{color:var(--mu);font-size:15px}
+form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}label{font-size:14px;color:var(--mu)}label input{width:100%;font-size:16px;margin-top:3px;color:var(--ink)}form button{grid-column:1/-1}
+table{width:100%;border-collapse:collapse;font-size:15px}td,th{text-align:right;padding:8px 3px;border-bottom:1px solid var(--ln);font-variant-numeric:tabular-nums}th{color:var(--mu);font-weight:500}td:first-child,th:first-child{text-align:left}td button{min-height:44px;padding:4px 10px}
+#gb{display:block;width:100%;margin-top:14px;background:#f5c400;border-color:#f5c400;color:#111;font-weight:800;font-style:italic}
+#gt3{position:fixed;inset:0;z-index:50;background:#060607;display:flex;align-items:center;justify-content:center}#gt3[hidden]{display:none}#gt3 svg{width:100%;height:100%;margin:0;border-radius:0;background:none}#gt3 text{fill:#f4f4f4;font-weight:700;font-variant-numeric:tabular-nums}#gt3 .m{fill:#a3a6ab;font-weight:500}#gt3 .i{font-style:italic;font-weight:800}#gx,#gy{position:absolute;top:max(4px,env(safe-area-inset-top));min-height:44px;background:rgba(20,20,24,.75);border-color:#444;color:#fff;font-size:15px}#gx{right:8px;min-width:48px}#gy{left:8px}
+.neo #gv,.neo #gk{text-shadow:0 0 14px #19c8ff}.wp{animation:wp 5s linear infinite}@keyframes wp{to{stroke-dashoffset:-226}}.sp1{animation:s1 16s linear infinite}@keyframes s1{to{transform:rotate(360deg)}}.lite .wp,.lite .sp1{animation:none}@media(prefers-reduced-motion:reduce){.wp,.sp1{animation:none}}
+pre{background:var(--pl);border-radius:12px;padding:12px;font-size:13px;white-space:pre-wrap;overflow-wrap:anywhere;max-height:45vh;overflow:auto}
+#lb,#sb{display:block;width:100%;margin-top:14px}#lb[aria-pressed=true],#sb[aria-pressed=true]{background:#c8202f;border-color:#ff5a5f;color:#fff;font-weight:700}#cv.sp{background:radial-gradient(circle at 50% 62%,#3a0d14,#0f0709 72%)}#gs b{color:#ff8086}.r{display:flex;flex-wrap:wrap;gap:10px}.ck{display:flex;gap:10px;align-items:center;min-height:44px;color:var(--ink);font-size:16px}.ck input{width:22px;height:22px;min-height:0;margin:0}
+</style></head><body>
+<header><h1>OBD 車輛儀表</h1><button id="demo">模擬</button><button id="con" class="p">連線</button></header>
+<div id="car" role="radiogroup" aria-label="選擇車輛"></div>
+<main>
+<p id="st" role="status">尚未連線。步驟在「工具」頁；沒接車可按「模擬」。</p>
+<section id="s0">
+ <svg id="cv" viewBox="0 8 360 492" role="img" aria-label="車輛立體線框圖，標示胎壓、電池、馬達與 12V"></svg>
+ <p class="n" id="cn"></p>
+ <button id="gb">跑車儀表（全螢幕）</button>
+ <button id="sb" aria-pressed="false">Sport+ 性能模式</button>
+<div id="sx" hidden><div class="g" id="gs"></div><p class="n">完全停下後起步，會自動計時，不用按。只測量、不會增加馬力，也不會改車輛設定。<span id="rzn">RZ 目前讀不到車速，無法計時。</span>請在封閉場地測試，手機固定好或由乘客看。</p><button id="sr">清除成績</button></div>
+<button id="lb" class="tg" aria-pressed="false">煞車燈推估</button>
+<div id="lx" hidden><div class="g" id="gl"></div><p class="n" id="ln"></p><table id="lt"></table><p class="n">這是用減速度推估，讀不到真正的燈號；踩煞車踏板時燈一定會亮，不適用。超過 1.3 m/s² 法規規定要亮，0.7～1.3 由車廠決定。上下坡會有誤差，請在平路看。開車時請由乘客看手機。</p></div>
+<div class="g" id="g0"></div>
+</section>
+<section id="s1" hidden><p id="cs">連線後會讀取每顆電芯電壓，停車時看最準。</p><div class="r"><button id="cr">重新讀取</button></div><div id="cb"></div>
+<p class="n">電流大時各顆電壓會一起上下跳，比較時請停車、關冷氣。橘色最低，綠色最高。</p></section>
+<section id="s2" hidden><div class="g" id="g2"></div><svg id="ch" role="img" aria-label="12V 電壓變化"></svg>
+<p class="n">12V 電壓最近 10 分鐘。約 13V 以上通常是正在充電；車子休眠後長時間低於 12V，建議檢測小電瓶。</p></section>
+<section id="s3" hidden><h2 style="margin-top:6px">大電池</h2><div class="g" id="gh"></div><p class="n" id="hc"></p>
+<h2>12V 小電瓶</h2><div class="g" id="ga"></div><p class="n">健康度是用讀到的數值推算，不是原廠診斷。內阻沒有原廠標準，天冷也會變高，請在相近氣溫和自己以前的數字比。小電瓶只看電壓，不能取代電瓶行的負載測試。</p><p id="nh" class="n" hidden>這台是油電車，不插電，充電記錄不適用。請到「電芯」看各顆電壓差，或到「工具」全部讀取。</p><div id="hb"><h2>充電記錄</h2>
+<p class="n">充電前後各記一次實際電量，再填充電樁度數。每半年記一次，看「滿電換算」有沒有變少。</p>
+<form id="f"><label>日期<input id="fd" type="date" required></label><label>充電樁度數（kWh）<input id="fk" type="number" inputmode="decimal" step="0.01" min="0.1" max="30" required></label><label>充電前實際 %<input id="fa" type="number" inputmode="decimal" step="0.1" min="0" max="100" required></label><label>充電後實際 %<input id="fb" type="number" inputmode="decimal" step="0.1" min="0" max="100" required></label>
+<button type="button" id="ua">把目前電量填入「充電前」</button><button type="button" id="ub">把目前電量填入「充電後」</button><button class="p">存記錄</button></form>
+<p id="fm" role="alert"></p>
+<table id="ft"></table><p class="n">滿電換算含充電損耗，不是電池淨容量；同一支充電樁、相近氣溫才好比較。<span id="hr">參考：日本車主 12%→90% 充 10.9 度，換算 14.0 度。</span></p></div></section>
+<section id="s5" hidden><p id="tpv" class="n" hidden>RZ 目前讀不到車速，無法記錄行程。</p><div id="tpb"><h2 id="tph" style="margin-top:6px">本次行程</h2><div class="g" id="gt"></div>
+<p class="n" id="tpn">連線後自動記錄，30 分鐘內重新連線會接續同一趟。汽油是油箱讀數的前後差，油面會晃，用不到 1 公升時誤差很大。</p>
+<div class="r"><button id="te">結束並存下這趟</button><button id="tx">匯出行程紀錄</button></div>
+<h2>行程紀錄</h2><p id="tn" class="n"></p><table id="tt"></table><div id="eb"><h2>時速與耗電</h2><p id="et" class="n"></p><svg id="ev" viewBox="0 0 360 232" role="img" aria-label="時速與每百公里耗電量的關係圖"></svg>
+<p class="n">圓點是您車上的實測，只收引擎沒轉、車速穩定的片段，每格累積 20 秒以上才顯示。上下坡、冷氣和風都有影響，多跑幾趟、來回都開會比較準。<span id="er">虛線是推算的參考值：用一位 Prius PHEV 車友 41、60、121 km/h 的行車畫面算出，只有 3 點。</span></p><button id="ec">清除耗電記錄</button></div></div></section>
+<section id="s4" hidden><details open id="ha" hidden><summary>怎麼連線（安卓）</summary><ol class="n" style="padding-left:22px">
+<li>接收器插進方向盤下方的 OBD 座，車子啟動到 READY。</li>
+<li>按右上角「連線」。</li>
+<li>允許「附近的裝置」權限；安卓 11 以前要允許位置權限並開啟定位，否則搜尋不到。</li>
+<li>從清單選接收器，名稱常見為 OBDII、V-LINK。跳出配對時輸入 1234 或 0000。</li>
+<li>狀態列出現「更新中」就是連上了。</li></ol>
+<p class="n" id="kd"></p><div class="r"><button id="kb">換接收器</button></div>
+<p class="n">連不上時，先關閉其他 OBD App，把接收器拔下重插再試。還是不行，請按「複製診斷紀錄」回報，並附上手機型號、安卓版本和接收器名稱。</p></details>
+<p class="n" id="ap" hidden></p><details open id="hi"><summary>怎麼連線（iPhone）</summary><ol class="n" style="padding-left:22px">
+<li>從 App Store 安裝 Bluefy，用它開啟本頁。Safari、Chrome 不能連藍牙。</li>
+<li>接收器插進方向盤下方的 OBD 座，車子啟動到 READY。</li>
+<li>按右上角「連線」。</li>
+<li>Bluefy 要求藍牙權限時按允許，再從清單選接收器，名稱常見為 OBDII、OBDBLE、V-LINK、IOS-Vlink。</li>
+<li>狀態列出現「更新中」就是連上了。</li></ol>
+<p class="n">不用先到 iPhone「設定」裡配對。清單找不到時，關閉其他 OBD App、把接收器拔下重插再試。仍找不到，可能是接收器不支援 BLE 藍牙。連上但沒有數字，請確認車子是 READY。</p></details><details><summary>安卓手機</summary><p class="n">安卓請優先用 App 版，傳統藍牙和 BLE 接收器都能連，也會記住接收器。用這個網頁的話，要用 Chrome 開啟，而且只支援 BLE 接收器。</p></details><h2 style="margin-top:6px">工具</h2>
+<label class="ck"><input type="checkbox" id="inv">充電、放電方向相反時勾選</label>
+<div class="r"><button id="fa2" class="p">全部讀取</button><button id="fc" disabled>複製全部結果</button><button id="fx" disabled>匯出全部 CSV</button></div><p id="am" role="status">停車、READY 狀態下按「全部讀取」，約需半分鐘到一分鐘。</p><div id="al"></div><div class="r"><button id="rec">開始記錄行程</button><button id="exp">匯出行程 CSV</button><button id="tp">讀胎壓</button><button id="dt">讀故障碼</button><button id="cp">複製診斷紀錄</button></div>
+<p id="tm" role="status"></p><table id="dl"></table><h2>診斷紀錄</h2><pre id="log">（尚無資料）</pre>
+<p class="n">本頁只送讀取指令，不清故障碼、不改設定。資料只留在這支手機。看完請拔下接收器，避免耗 12V 電瓶。開車時請勿操作。</p>
+<details id="cr1"><summary>版權與授權</summary>
+<p class="n"><b>Prius PHEV 儀表</b>　© 2026 car-obd-view。保留所有權利。車友測試用，未經同意請勿改作、轉售或另行散布。</p>
+<p class="n" id="tl"></p>
+<p class="n">車輛指令資料：<a style="color:var(--hi)" href="https://github.com/OBDb/Toyota-Prius-Prime">OBDb Toyota-Prius-Prime</a>，採 <a style="color:var(--hi)" href="https://creativecommons.org/licenses/by-sa/4.0/deed.zh-hant">CC BY-SA 4.0</a>授權，已改寫換算格式。這部分資料與改寫後的指令表仍依同一授權，可自由使用，不受上面的限制。</p>
+<p class="n">Toyota、Prius 是豐田汽車的商標。本程式與豐田汽車無關，未經其認可。數值僅供參考，不能取代原廠檢修。</p></details></section>
+</main>
+<nav role="tablist"></nav>
+<div id="gt3" role="dialog" aria-label="跑車儀表" hidden><svg id="gsv"></svg><button id="gy"></button><button id="gx" aria-label="關閉跑車儀表">✕</button></div>
+<script>
+"use strict";
+/*CORE*/
+const u8=(b,i)=>b[i],u16=(b,i)=>b[i]*256+b[i+1],s16=(b,i)=>{const v=u16(b,i);return v>32767?v-65536:v};
+// 指令與換算來源：OBDb/Toyota-Prius-Prime（2023～2025 年款有實測）
+const M='7D2',D={
+ hv:[M,'1F9A',6,b=>({v:u16(b,2)*156.25/10000,a:s16(b,4)/10})],
+ soc:[M,'1F5B',1,b=>({soc:b[0]*100/255})],
+ spd:[M,'1F0D',1,b=>({spd:b[0]})],
+ whl:[M,'1075',8,b=>{const w=[0,2,4,6].map(i=>u16(b,i)/100-327.68);return {whl:w.every(v=>v>-5&&v<300)?Math.max(0,w.reduce((x,y)=>x+y)/4):null}}],
+ mot:[M,'10A1',8,b=>({rpm:u16(b,0)-32768,tq:u16(b,6)/8-4096})],
+ v12:[M,'15EE',1,b=>({v12:b[0]*.31448+.0125})],
+ a12:[M,'15F7',2,b=>({a12:u16(b,0)*38.147/10000-125})],
+ dc:[M,'111C',1,b=>({dc:b[0]*25/32})],
+ tmax:[M,'1829',1,b=>({tmax:b[0]===255?null:b[0]-50})],
+ tmin:[M,'182A',1,b=>({tmin:b[0]===255?null:b[0]-50})],
+ cool:[M,'1F05',1,b=>({cool:b[0]===255?null:b[0]-40})],
+ ac:[M,'106E',1,b=>({ac:b[0]/20})],
+ oil:['700','1F5C',1,b=>({oil:b[0]===255?null:b[0]-40})],
+ erpm:[M,'1F0C',2,b=>({erpm:u16(b,0)===65535?null:u16(b,0)/4})], // 推定：同組 1F05 水溫、1F0D 車速都對應標準 PID，未經實車確認
+ rm:[M,'10A2',8,b=>({rrpm:u16(b,0)-32768,rtq:u16(b,6)/8-4096})],
+ v7c:['7C0','1021',1,b=>({v12:b[0]?b[0]/10:null})],
+ cab:['7C4','1001',2,b=>({cab:s16(b,0)/100})],
+ out:['7C4','1002',2,b=>({out:s16(b,0)/100})],
+ ang:['7B3','1004',2,b=>{const v=u16(b,0)&4095;return {ang:(v>2047?v-4096:v)*1.5}}],
+ cells:['747','182E',140,b=>({cells:Array.from({length:Math.min(CARS[CAR].cells,b.length>>1)},(_,i)=>u16(b,i*2)*5/65535)})],
+ fuel:['7C0','1022',2,b=>{const f=u16(b,0)/100;return {fuel:f<100?f:null}}],
+ // 胎壓、胎溫依感測器順序回報，輪位要對照 2021
+ tid:['750','2021',4,b=>({tid:b.slice(0,4)})],
+ tt:['750','1004',4,b=>({tt:b.slice(0,4).map(v=>v>10?v-40:null)})],
+ tire:['750','1005',8,b=>({tire:[1,3,5,7].map(i=>b[i]?(CARS[CAR].psi?CARS[CAR].psi(b[i]):b[i]/4.125-5.6969697):null)})]};
+const RX=h=>(parseInt(h,16)+8).toString(16).toUpperCase();
+// 把 ELM327 回應（ATH1、ATS0）組成完整資料；回傳 DID 之後的位元組
+function join(txt,hdr){
+ const rx=RX(hdr),ext=hdr==='750';let single=null,ff=null,len=0,cf=[],neg=null;
+ for(let l of txt.toUpperCase().split(/[\r\n]+/)){l=l.replace(/\s/g,'');
+  if(!l.startsWith(rx)||!/^[0-9A-F]+$/.test(l)||l.length%2===0)continue;
+  let b=l.slice(3).match(/../g).map(x=>parseInt(x,16));if(ext)b=b.slice(1);
+  const t=b[0]>>4;
+  if(t===0){const p=b.slice(1,1+(b[0]&15));if(p[0]===0x7F){if(p[2]!==0x78)neg=p[2]}else single=p}
+  else if(t===1){len=(b[0]&15)*256+b[1];ff=b.slice(2);cf=[]}
+  else if(t===2&&ff)cf.push([b[0]&15,b.slice(1)])}
+ let p=single;
+ if(!p&&ff){p=ff.slice();let n=1;for(const [i,c] of cf){if(i!==n%16)throw Error('封包漏接');p.push(...c);n++}
+  if(p.length<len)throw Error('封包不完整');p=p.slice(0,len)}
+ if(!p){if(neg!=null)throw Error('車輛拒絕 '+neg.toString(16));throw Error(/NO DATA/i.test(txt)?'車輛沒有回應':/UNABLE|CAN ERROR|BUS/i.test(txt)?'無法和車輛通訊':/FULL/i.test(txt)?'接收器緩衝不足':'回應無法辨識')}
+ return p}
+// 標頭關掉時的多段格式（總長、0:、1:…）改寫成有標頭的樣子，交給 join 統一檢查順序與長度
+function unH0(txt,h){const L=txt.toUpperCase().split(/[\r\n]+/).map(l=>l.replace(/\s/g,'')),R=RX(h),len=L.find(l=>/^[0-9A-F]{3}$/.test(l)),o=[];
+ for(const l of L){const q=l.match(/^([0-9A-F]):([0-9A-F]+)$/);if(q&&len)o.push(o.length?R+'2'+q[1]+q[2]:R+'1'+len+q[2]);
+  else if(/^(62|7F)[0-9A-F]+$/.test(l)&&l.length%2===0&&l.length<=14)o.push(R+(l.length/2).toString(16).padStart(2,'0')+l)}
+ return o.length?o.join('\r')+(/FULL/.test(txt.toUpperCase())?'\rBUFFER FULL':''):txt}
+function parseCmd(txt,hdr,c){if(c.startsWith('22'))return parse(txt,hdr,c.slice(2),1);
+ const p=join(txt,hdr);if(p[0]!==0x61||p[1]!==parseInt(c.slice(2),16)||p.length<3)throw Error('回應不符');return p.slice(2)}
+function parse(txt,hdr,did,min){let p=join(txt,hdr);
+ if(p[0]!==0x62||p[1]!==parseInt(did.slice(0,2),16)||p[2]!==parseInt(did.slice(2),16))throw Error('回應不符');
+ p=p.slice(3);if(p.length<min)throw Error('資料太短');return p}
+// 只允許連線設定與讀取指令
+const OKCMD=/^(AT(Z|D|I|E0|L0|S0|H[01]|SP6|AT1|ST[0-9A-F]{2}|SH7[0-9A-F]{2}|CRA7[0-9A-F]{2}|FCSH7[0-9A-F]{2}|FCSD[0-9A-F]{6}|FCSM[01]|CAF[01]|CFC[01])|(?=[0-9A-F]{16}$)(2A)?(0322[0-9A-F]{4}0+|300[04]0+)|22[0-9A-F]{4}|21[0-9A-F]{2}|0[37A]|19020D)$/;
+// 故障碼：標準 OBD（03 已確認、07 待確認、0A 永久）與 UDS 19 02（只讀）
+const code=(a,b)=>'PCBU'[a>>6]+((a>>4)&3)+(a&15).toString(16).toUpperCase()+b.toString(16).padStart(2,'0').toUpperCase();
+function dtcs(p,cmd){const o=[];
+ if(cmd==='19020D'){if(p[0]!==0x59||p[1]!==2)throw Error('回應不符');for(let i=3;i+3<p.length;i+=4){if(!p[i]&&!p[i+1])continue;const s=p[i+3];if(!(s&13))continue;o.push([code(p[i],p[i+1])+(p[i+2]?'-'+p[i+2].toString(16).padStart(2,'0').toUpperCase():''),s&1?'目前存在':s&8?'曾經發生':'待確認'])}return o}
+ if(p[0]!==0x40+parseInt(cmd,16))throw Error('回應不符');
+ for(let i=2,n=p[1];n>0&&i+1<p.length;i+=2,n--)if(p[i]||p[i+1])o.push([code(p[i],p[i+1]),{'03':'已確認','07':'待確認','0A':'永久紀錄'}[cmd]]);return o}
+const UNITS={e:['引擎（標準）','7E0',['03','07','0A']],'700':['引擎','700',['19020D']],'7D2':['油電／電動系統','7D2',['19020D']],'747':['大電池','747',['19020D']],'745':['充電','745',['19020D']]};
+class Elm{
+ constructor(io,log){this.io=io;this.log=log;this.buf='';this.hdr='';this.kn={};this.chain=Promise.resolve();
+  io.onData=s=>{this.buf+=s;if(this.buf.includes('>')&&this.done){const t=this.buf.split('>')[0];this.buf='';this.done(t)}}}
+ raw(c,ms=2500){if(!OKCMD.test(c))return Promise.reject(Error('不允許的指令 '+c));
+  const run=async()=>{this.buf='';const t=await new Promise((ok,no)=>{
+    const k=setTimeout(()=>{this.done=null;no(Error('逾時'))},ms);
+    this.done=x=>{clearTimeout(k);this.done=null;ok(x)};
+    Promise.resolve(this.io.write(c+'\r')).catch(e=>{clearTimeout(k);this.done=null;no(e)})});
+   this.log(c,t);return t};
+  const p=this.chain.then(run);this.chain=p.catch(e=>{this.log(c,'！'+e.message)});return p}
+ async init(rst='ATZ'){this.kn={};this.hdr='';
+  try{try{await this.raw(rst,5000)}catch{await this.raw('ATI',4000)}
+   for(const c of ['ATE0','ATL0','ATS0','ATSP6'])if(!/OK/.test(await this.raw(c)))await this.raw(c);
+   for(const [k,c] of [['h','ATH1'],['caf','ATCAF1'],['at','ATAT1'],['st','ATST32']])await this.set(k,c)}finally{}}
+ // 設定只在有變動時送出；沒回 OK 就再送一次，仍不行就當作不支援
+ async set(k,c){if(this.kn[k]===c)return true;delete this.kn[k];
+  for(let i=0;i<2;i++)if(/OK/.test(await this.raw(c))){this.kn[k]=c;return true}
+  return false}
+ // 送讀取指令；接收器若自己重開（電壓不穩、不認得指令），重新設定後回報錯誤，下一輪再讀
+ async ask(c,ms){const t=await this.raw(c,ms);
+  if(/ELM327|LV ?RESET/i.test(t)){await this.init('ATD');throw Error('接收器自己重開了')}
+  if(/\?/.test(t)){this.kn={};this.hdr=''}
+  return t}
+ async aim(h){await this.set('sh','ATSH'+h);await this.set('ra','ATCRA'+RX(h))}
+ async sel(h){if(this.hdr===h)return;this.hdr='';
+  await this.set('caf','ATCAF1');await this.set('h','ATH1');
+  if(this.kn.cfc==='ATCFC0')await this.set('cfc','ATCFC1');
+  if(this.kn.fm==='ATFCSM1')await this.set('fm','ATFCSM0');
+  await this.aim(h);this.hdr=h}
+ // 胎壓：自己組封包（開頭 2A 是胎壓電腦的位址），收到第一段後請它把其餘的送來
+ async ext(did){this.hdr='';await this.set('caf','ATCAF0');await this.set('h','ATH0');await this.aim('750');
+  const fix=s=>s.toUpperCase().split(/[\r\n]+/).map(l=>l.replace(/\s/g,'')).filter(l=>/^2A[0-9A-F]{4,14}$/.test(l)).map(l=>'758'+l).join('\r');
+  const a=await this.ask('2A0322'+did+'000000',2500);let f=fix(a);
+  if(f.includes('7582A1'))f+='\r'+fix(await this.ask('2A30000000000000',2500));
+  return f||a}
+ // 大電池單顆電壓：關掉標頭減少資料量，並明確要求一次送完
+ async long(h,did,ms){this.hdr='';await this.set('caf','ATCAF1');await this.set('h','ATH0');
+  if(this.kn.cfc==='ATCFC0')await this.set('cfc','ATCFC1');await this.aim(h);
+  await this.set('fh','ATFCSH'+h);await this.set('fd','ATFCSD300000');await this.set('fm','ATFCSM1');
+  return this.ask('22'+did,ms)}
+ // 備用讀法：自己組封包、每次只收 4 段，給緩衝小或不支援擴充位址的接收器用（仍是 22 讀取）
+ async man(h,did){const p=h==='750'?'2A':'',pad=s=>(p+s).padEnd(16,'0'),n=s=>s.toUpperCase().split(/[\r\n]+/).map(l=>l.replace(/\s/g,'')).filter(l=>l.startsWith(RX(h))).map(l=>l.slice(3+p.length));
+  await this.sel(h);this.hdr='';
+  if(!await this.set('caf','ATCAF0'))throw Error('接收器不支援備用讀法');await this.set('cfc','ATCFC0');
+  let t=await this.ask(pad('0322'+did),4000);const ff=n(t).find(l=>l[0]==='1');
+  if(ff){const len=parseInt(ff.slice(1,4),16),need=Math.ceil((len-(p?5:6))/(p?6:7));let got=n(t).filter(l=>l[0]==='2').length;
+   for(let i=0;i<20&&got<need;i++){const x=await this.ask(pad('3004'),4000),g=n(x).filter(l=>l[0]==='2').length;if(!g)break;got+=g;t+='\r'+x}}
+  return t}
+ async rd(h,did,ms,min){const key=h+did,m=this.m||(this.m={}),slow=async()=>{const b=parse(await this.man(h,did),h,did,min);m[key]=1;return b};
+  if(m[key])try{return await slow()}catch(e){delete m[key];throw e}
+  try{
+   if(h==='750')return parse(await this.ext(did),h,did,min);
+   if(did==='182E')return parse(unH0(await this.long(h,did,ms),h),h,did,min);
+   await this.sel(h);return parse(await this.ask('22'+did,ms),h,did,min)}
+  catch(e){if(/拒絕|重開/.test(e.message)||!(h==='750'||did==='182E'||/封包|緩衝/.test(e.message)))throw e;
+   try{return await slow()}catch(x){throw Error(e.message+'；備用讀法：'+x.message)}}}
+ read(k){const p=(this.q||Promise.resolve()).then(()=>this.one(k));this.q=p.catch(()=>{});return p}
+ all(h,d){const p=(this.q||Promise.resolve()).then(async()=>{if(d.startsWith('22'))return this.rd(h,d.slice(2),d==='22182E'?7000:3000,1);await this.sel(h);return parseCmd(await this.ask(d,3000),h,d)});this.q=p.catch(()=>{});return p}
+ dtc(h,c){const p=(this.q||Promise.resolve()).then(async()=>{await this.sel(h);return dtcs(join(await this.ask(c,4000),h),c)});this.q=p.catch(()=>{});return p}
+ async one(k){const [h,did,min,f]=D[k];return f(await this.rd(h,did,k==='cells'?7000:2500,min))}}
+// 全部讀取用的對照表：車 → [分類,位址,指令,[[名稱,起始位元,位元數,倍率,加值,單位,選項]]]
+const TB={
+prius:[
+["電池","747","221814",[["電池溫度 1",0,16,0.0039062,-50,"°C"],["電池溫度 2",16,16,0.0039062,-50,"°C"],["電池溫度 3",32,16,0.0039062,-50,"°C"],["電池溫度 4",48,16,0.0039062,-50,"°C"],["電池溫度 5",64,16,0.0039062,-50,"°C"],["電池溫度 6",80,16,0.0039062,-50,"°C"],["電池溫度 7",96,16,0.0039062,-50,"°C"],["電池溫度 8",112,16,0.0039062,-50,"°C"],["電池溫度 9",128,16,0.0039062,-50,"°C"],["電池溫度 10",144,16,0.0039062,-50,"°C"],["電池溫度 11",160,16,0.0039062,-50,"°C"],["電池溫度 12",176,16,0.0039062,-50,"°C"],["電池溫度 13",192,16,0.0039062,-50,"°C"],["電池溫度 14",208,16,0.0039062,-50,"°C"],["電池溫度 15",224,16,0.0039062,-50,"°C"],["電池溫度 16",240,16,0.0039062,-50,"°C"]]],
+["電池","747","221819",[["電池第 1 組平均電壓",0,16,7.629394531e-05,0,"V"],["電池第 2 組平均電壓",16,16,7.629394531e-05,0,"V"],["電池第 3 組平均電壓",32,16,7.629394531e-05,0,"V"],["電池第 4 組平均電壓",48,16,7.629394531e-05,0,"V"],["電池第 5 組平均電壓",64,16,7.629394531e-05,0,"V"]]],
+["電池","747","221824",[["電池加熱器溫度",0,8,1,-50,"°C"]]],
+["電池","747","221825",[["電池加熱器溫度 2",0,8,1,-50,"°C"]]],
+["電池","747","22182E",72],
+["電池","747","221F5B",[["實際電量（電池電腦）",0,8,0.3921568627,0,"%"]]],
+["電池","7D2","22106C",[["電量最高紀錄",8,8,0.5,0,"%"],["電量最低紀錄",16,8,0.5,0,"%"]]],
+["電池","7D2","221609",[["充電電壓（定義待確認）",0,16,0.1,0,"V"]]],
+["電池","7D2","221829",[["電池最高溫",0,8,1,-50,"°C"]]],
+["電池","7D2","22182A",[["電池最低溫",0,8,1,-50,"°C"]]],
+["電池","7D2","221F5B",[["實際電量（油電電腦）",0,8,0.3921568627,0,"%"]]],
+["電池","7D2","221F9A",[["大電池電壓",16,16,0.015625,0,"V"],["大電池電流",32,16,0.1,0,"A",{"s":1}]]],
+["12V","700","221002",[["12V 電壓（引擎電腦）",0,16,0.0012207,0,"V"]]],
+["12V","7C0","221021",[["12V 電壓（儀表）",0,8,0.1,0,"V",{"n":0}]]],
+["12V","7D2","221002",[["12V 電壓（輔助電瓶）",0,16,0.00122,0,"V"]]],
+["12V","7D2","22107E",[["主繼電器接通前 12V",0,8,0.00122,11.25,"V"]]],
+["12V","7D2","22111C",[["大電池轉 12V 電流",0,8,0.78125,0,"A"]]],
+["12V","7D2","22111D",[["轉換器低壓側",0,8,0.07812,0,"V"]]],
+["12V","7D2","22111E",[["轉換器高壓側",0,16,0.1220703,0,"V"]]],
+["12V","7D2","22111F",[["轉換器目標電壓",0,16,0.1220703,0,"V"]]],
+["12V","7D2","2215EE",[["12V 電壓",0,8,0.31448,0.0125,"V"]]],
+["12V","7D2","2215F7",[["12V 電流",0,16,0.0038147,-125,"A"]]],
+["12V","7D2","2215F8",[["12V 電瓶溫度",0,16,0.1,-40,"°C"]]],
+["12V","7D2","221F42",[["12V 電壓（平滑）",0,16,0.001,0,"V"]]],
+["馬達與電控","7D2","221039",[["前後馬達扭力比",16,16,0.001,-32.768,""]]],
+["馬達與電控","7D2","221069",[["回充煞車扭力，要求",0,16,0.125,-4096,"Nm"],["回充煞車扭力，實際",16,16,0.125,-4096,"Nm"]]],
+["馬達與電控","7D2","22106E",[["空調耗電",0,8,0.05,0,"kW"]]],
+["馬達與電控","7D2","2210A1",[["馬達轉速",0,16,1,-32768,"rpm"],["馬達扭力",48,16,0.125,-4096,"Nm"]]],
+["馬達與電控","7D2","2210A5",[["馬達變流器溫度",0,8,1,-40,"°C"],["馬達變流器溫度，啟動後",8,8,1,-40,"°C"],["馬達變流器最高溫",16,8,1,-40,"°C"]]],
+["馬達與電控","7D2","2210A7",[["升壓器上臂溫度",0,8,1,-40,"°C"],["升壓器下臂溫度",8,8,1,-40,"°C"]]],
+["馬達與電控","7D2","2210A8",[["發電機變流器溫度",0,8,1,-40,"°C"],["發電機變流器溫度，啟動後",8,8,1,-40,"°C"],["發電機變流器最高溫",16,8,1,-40,"°C"]]],
+["馬達與電控","7D2","2210B0",[["升壓前電壓",0,16,0.5,0,"V"],["升壓後電壓",16,16,0.5,0,"V"]]],
+["馬達與電控","7D2","2210B2",[["變流器冷卻液溫度",0,8,1,-40,"°C"]]],
+["馬達與電控","7D2","221112",[["變流器水泵",0,16,0.0030518,0,"%"]]],
+["引擎","700","220103",[["里程（引擎電腦）",8,24,1,0,""],["里程單位",0,8,1,0,"",{"m":{"1":"公里","2":"英里"}}]]],
+["引擎","700","221017",[["噴油量",0,16,0.0003125,0,"L"]]],
+["引擎","700","221018",[["歧管噴油時間",0,16,0.001,0,"ms"]]],
+["引擎","700","221019",[["噴射方式",0,8,1,0,"",{"m":{"1":"缸內直噴","2":"直噴＋歧管"}}]]],
+["引擎","700","22102A",[["空燃比學習值，怠速",0,8,0.3921568627,-50,"%"],["空燃比學習值，低負載",8,8,0.3921568627,-50,"%"],["空燃比學習值，中負載 1",16,8,0.3921568627,-50,"%"],["空燃比學習值，中負載 2",24,8,0.3921568627,-50,"%"],["空燃比學習值，高負載",32,8,0.3921568627,-50,"%"]]],
+["引擎","700","221041",[["點火時水溫",0,8,0.625,-40,"°C"],["初始水溫",8,8,0.625,-40,"°C"]]],
+["引擎","700","221043",[["電子水泵目標轉速",0,8,25,0,"rpm"],["電子水泵轉速",8,8,25,0,"rpm"]]],
+["引擎","700","221046",[["冷卻風扇",0,8,0.5,0,"%"]]],
+["引擎","700","22105C",[["爆震修正學習值",0,16,0.03125,-1024,""],["爆震回授值",16,16,0.03125,-1024,""]]],
+["引擎","700","22105E",[["引擎電腦內部溫度",0,8,1,-40,"°C"]]],
+["引擎","700","221062",[["排氣 VVT 油閥",0,16,0.006103608759,0,"%"]]],
+["引擎","700","22106A",[["汽油泵控制值",0,16,0.0609756098,0,"kPa"]]],
+["引擎","700","22106C",[["上次拆電瓶後里程",0,16,1,0,"km"]]],
+["引擎","700","22106F",[["進氣 VVT 目標角度",0,16,0.009764248112,0,"°"]]],
+["引擎","700","221071",[["排氣 VVT 目標角度",0,16,0.009764248112,0,"°"]]],
+["引擎","700","221074",[["機油壓力",0,16,0.078125,0,"kPa"]]],
+["引擎","700","221078",[["怠速點火提前，第 1 缸",0,8,0.0625,0,"°"],["怠速點火提前，第 2 缸",8,8,0.0625,0,"°"],["怠速點火提前，第 3 缸",16,8,0.0625,0,"°"],["怠速點火提前，第 4 缸",24,8,0.0625,0,"°"]]],
+["引擎","700","221087",[["進氣 VVT 角度",0,16,0.009764248112,0,"°"]]],
+["引擎","700","221088",[["排氣 VVT 角度",0,16,0.009764248112,0,"°"]]],
+["引擎","700","221089",[["排氣 VVT 保持學習值",0,16,0.006102082856,0,"%"]]],
+["引擎","700","22108A",[["電動 VVT 控制值",0,15,0.01220703125,-200,"%"],["電動 VVT 正轉",15,1,1,0,"",{"m":{"0":"否","1":"是"}}]]],
+["引擎","700","22108D",[["進氣 VVT 最遲學習值",0,16,0.009765621424,0,"°"]]],
+["引擎","700","22108F",[["排氣 VVT 最早學習值",0,16,0.009765621424,0,"°"]]],
+["引擎","700","2210A2",[["空燃比學習值（歧管噴油），怠速",0,8,0.3921568627,-50,"%"],["空燃比學習值（歧管噴油），低負載",8,8,0.3921568627,-50,"%"],["空燃比學習值（歧管噴油），中負載 1",16,8,0.3921568627,-50,"%"],["空燃比學習值（歧管噴油），中負載 2",24,8,0.3921568627,-50,"%"],["空燃比學習值（歧管噴油），高負載",32,8,0.3921568627,-50,"%"]]],
+["引擎","700","2210A5",[["失火次數，全部",0,8,1,0,""]]],
+["引擎","700","2210A7",[["失火次數，第 1 缸",0,8,1,0,""],["失火次數，第 2 缸",8,8,1,0,""],["失火次數，第 3 缸",16,8,1,0,""],["失火次數，第 4 缸",24,8,1,0,""]]],
+["引擎","700","2210AA",[["失火時負載",0,8,2,0,"%"],["失火時轉速",24,8,25,0,"rpm"],["失火餘裕",32,8,1,-128,"rpm"]]],
+["引擎","700","2210CD",[["低壓油壓",0,16,0.1,-3276.8,"kPa"]]],
+["引擎","700","221F3C",[["觸媒溫度，前",0,16,0.1,-40,"°C"]]],
+["引擎","700","221F3E",[["觸媒溫度，後",0,16,0.1,-40,"°C"]]],
+["引擎","700","221F46",[["車外溫度（引擎電腦）",0,8,1,-40,"°C"]]],
+["引擎","700","221F5C",[["機油溫度",0,8,1,-40,"°C"]]],
+["引擎","700","221F6D",[["高壓油壓，目標",8,16,10,0,"kPa"],["高壓油壓，實際",24,16,10,0,"kPa"],["低壓油壓 2",64,16,10,0,"kPa"]]],
+["引擎","700","222827",[["電子水泵轉速 2",0,8,40,0,"rpm"]]],
+["引擎","700","222843",[["電動 VVT 開度",0,8,1,0,"%"]]],
+["引擎","700","222848",[["機油壓力控制閥",0,16,0.0762939,0,"mA"]]],
+["引擎","7D2","221F05",[["引擎水溫",0,8,1,-40,"°C",{"x":215}]]],
+["車身與胎壓","747","220103",[["里程（電池電腦）",8,24,1,0,""],["里程單位（電池電腦）",0,8,1,0,"",{"m":{"1":"公里","2":"英里"}}]]],
+["車身與胎壓","750","221004",[["胎溫 1",0,8,1,-40,"°C",{"n":-30}],["胎溫 2",8,8,1,-40,"°C",{"n":-30}],["胎溫 3",16,8,1,-40,"°C",{"n":-30}],["胎溫 4",24,8,1,-40,"°C",{"n":-30}]]],
+["車身與胎壓","750","221005",[["胎壓 1",8,8,0.2424242424,-5.6969697,"psi",{"n":0,"x":56.1212}],["胎壓 2",24,8,0.2424242424,-5.6969697,"psi",{"n":0,"x":56.1212}],["胎壓 3",40,8,0.2424242424,-5.6969697,"psi",{"n":0,"x":56.1212}],["胎壓 4",56,8,0.2424242424,-5.6969697,"psi",{"n":0,"x":56.1212}]]],
+["車身與胎壓","750","222021",[["胎壓感測器 1 位置",0,8,1,0,"",{"m":{"1":"左前","2":"右前","3":"左後","4":"右後"}}],["胎壓感測器 2 位置",8,8,1,0,"",{"m":{"1":"左前","2":"右前","3":"左後","4":"右後"}}],["胎壓感測器 3 位置",16,8,1,0,"",{"m":{"1":"左前","2":"右前","3":"左後","4":"右後"}}],["胎壓感測器 4 位置",24,8,1,0,"",{"m":{"1":"左前","2":"右前","3":"左後","4":"右後"}}]]],
+["車身與胎壓","7B0","221006",[["煞車總泵溫度",0,8,1,-80,"°C"]]],
+["車身與胎壓","7B3","221004",[["方向盤角度",0,16,1.5,0,"°",{"s":1}]]],
+["車身與胎壓","7C0","221022",[["剩餘汽油",0,16,0.01,0,"L",{"x":655}]]],
+["車身與胎壓","7D2","220102",[["啟動次數計數",0,16,1,0,""]]],
+["車身與胎壓","7D2","220103",[["里程（油電電腦）",8,24,1,0,""],["里程單位（油電電腦）",0,8,1,0,"",{"m":{"1":"公里","2":"英里"}}]]],
+["車身與胎壓","7D2","221075",[["右前輪速",0,16,0.01,-327.68,"km/h"],["左前輪速",16,16,0.01,-327.68,"km/h"],["右後輪速",32,16,0.01,-327.68,"km/h"],["左後輪速",48,16,0.01,-327.68,"km/h"]]],
+["車身與胎壓","7D2","221F0D",[["車速",0,8,1,0,"km/h"]]],
+["車身與胎壓","7D2","221F46",[["車外溫度",0,8,1,-40,"°C",{"n":-40}]]],
+["車身與胎壓","7D2","221F49",[["油門深度",0,8,0.3921568627,0,"%"]]],
+["車身與胎壓","7D2","221F4A",[["油門深度 2",0,8,0.3921568627,0,"%"]]]],
+};
+for(const c in TB)for(const t of TB[c])if(typeof t[3]==="number")t[3]=Array.from({length:t[3]},(_,i)=>["電芯 "+(i+1),i*16,16,5/65535,0,"V"]);
+const CARS={
+ prius:{name:'Prius PHEV',file:'prius',cells:72,fast:['hv','soc','spd','mot','erpm'],slow:['v12','a12','dc','tmax','tmin','cool','ac','oil','fuel'],units:['e','700','7D2','747','745'],w:158,h:430,nose:.6,tail:.8,roof:.8,
+  note:'對照 2023～2025 年款。'},
+};
+let CAR='prius';
+function bits(b,i,n){let v=0;for(let k=i;k<i+n;k++)v=v*2+((b[k>>3]>>(7-(k&7)))&1);return v}
+function val(b,s){const [,i,n,k,a,,o={}]=s;if(i+n>b.length*8)return null;let r=bits(b,i,n);if(o.m)return o.m[r]??'代碼 '+r;if(o.s&&r>=2**(n-1))r-=2**n;
+ const v=r*k+a;return (o.n!=null&&v<=o.n+1e-9)||(o.x!=null&&v>=o.x-1e-4)?null:v}
+const fmt=(v,k)=>v==null?'--':typeof v==='string'?v:String(+v.toFixed(k>=1?0:k>=.05?1:k>=.002?2:3));
+const perFull=(k,a,b)=>k/(b-a)*100;
+/*END*/
+const $=i=>document.getElementById(i),nf=(v,d=0)=>v==null||!isFinite(v)?'--':v.toFixed(d);
+const store={get(k,d){try{return JSON.parse(localStorage.getItem('px_'+k))??d}catch{return d}},set(k,v){try{localStorage.setItem('px_'+k,JSON.stringify(v));return true}catch{return false}}};
+const S={},hist=[],trip=[],lines=[],miss={};let elm=null,io=null,tab=0,run=0,recOn=false,inv=store.get('inv',false),wake=null;
+const stat=(t,bad)=>{$('st').textContent=t;$('st').className=bad?'bad':''};
+const log=(c,t)=>{lines.push(c+' → '+t.replace(/[\r\n]+/g,' ').trim().slice(0,420));if(lines.length>250)lines.shift();if(tab===4)$('log').textContent=lines.slice(-60).join('\n')};
+/* 藍牙 */
+class Ble{
+ async open(lost,re){
+  const U=[0x18f0,0xfff0,'e7810a71-73ae-499d-8c15-faa9aef0c3f2',0xffe0,0xfee0,0xae30,0xae00,0xffe5,'49535343-fe7d-4ae5-8fa9-9fafd205e455','6e400001-b5a3-f393-e0a9-e50e24dcca9e'];
+  this.d=re&&Ble.last||await navigator.bluetooth.requestDevice({acceptAllDevices:true,optionalServices:U});
+  this.d.addEventListener('gattserverdisconnected',lost);
+  const s=await this.d.gatt.connect(),P=[];this.found=[];
+  for(const u of U){let cs;try{cs=await(await s.getPrimaryService(u)).getCharacteristics()}catch{continue}
+   this.found.push(typeof u==='number'?u.toString(16):u.slice(0,8));
+   const W=c=>c.properties.write||c.properties.writeWithoutResponse;
+   for(const rx of cs.filter(c=>c.properties.notify||c.properties.indicate)){const tx=cs.find(c=>c!==rx&&W(c))||(W(rx)?rx:null);if(tx)P.push([rx,tx])}}
+  log('藍牙服務',this.found.join('、')||'沒有認得的');
+  if(!P.length)throw Error('這個裝置不是支援的 OBD 接收器');
+  const dec=new TextDecoder();
+  for(const [rx,tx] of P){let got='';const h=e=>{const x=dec.decode(e.target.value).replace(/\0/g,'');got+=x;if(this.live)this.onData(x)};
+   try{rx.addEventListener('characteristicvaluechanged',h);await rx.startNotifications();this.tx=tx;await this.write('ATI\r');
+    for(let i=0;i<20&&!got.includes('>');i++)await new Promise(r=>setTimeout(r,100))}catch{}
+   if(got.includes('>')){this.live=true;Ble.last=this.d;return this.d.name||'接收器'}
+   rx.removeEventListener('characteristicvaluechanged',h);try{await rx.stopNotifications()}catch{}}
+  throw Error('接收器沒有回話，請拔插一次再連線')}
+ async write(s){const b=new TextEncoder().encode(s);for(let i=0;i<b.length;i+=20){const c=b.slice(i,i+20),t=this.tx;
+  if(t.properties.writeWithoutResponse&&t.writeValueWithoutResponse)await t.writeValueWithoutResponse(c);else if(t.writeValueWithResponse)await t.writeValueWithResponse(c);else await t.writeValue(c)}}
+ close(){try{this.d.gatt.disconnect()}catch{}}}
+/* 安卓 App：用原生藍牙（傳統藍牙與 BLE） */
+class Nat{
+ open(lost,re){return new Promise((ok,no)=>{window.__nat=(k,v)=>{if(k==='ok'){this.live=true;ok(v)}else if(k==='err'){const e=Error(v);if(v==='CANCEL')e.name='NotFoundError';no(e)}else if(k==='data'){if(this.live)this.onData(v)}else if(k==='lost'&&this.live){this.live=false;lost()}};if(Native.saved())Native.reopen(!!re);else Native.open()})}
+ async write(s){Native.write(s)}
+ close(){this.live=false;Native.close()}}
+const APP=!!window.Native,clip=async s=>APP?Native.copy(s):navigator.clipboard.writeText(s);
+/* 模擬：把假數值編成和真車相同格式的封包，走同一套解碼 */
+class Sim{
+ constructor(){this.t0=Date.now();this.h='';this.soc=71}
+ async open(){return '模擬資料'}close(){}
+ write(c){c=c.trim();setTimeout(()=>this.onData(this.ans(c)+'\r\r>'),c.startsWith('AT')?4:28)}
+ // 外層：模仿接收器的標頭開關與手動封包
+ ans(c){if(/^ATH[01]$/.test(c))this.H=+c[3];if(/^ATCAF[01]$/.test(c))this.raw=c[5]==='0';if(/^AT[ZD]$/.test(c)){this.H=0;this.raw=false}
+  if(c.startsWith('AT'))return this.car(c);
+  let L;if(this.raw){const m=c.match(/^(?:2A)?(03(22....)|30)/);if(!m)return 'NO DATA';
+   if(m[2]){L=this.car(m[2]).split('\r');this.pend=L.slice(1);L=L.slice(0,1)}else{L=this.pend||[];this.pend=null;if(!L.length)return 'NO DATA'}}
+  else L=this.car(c).split('\r');
+  if(this.H||L[0]==='NO DATA')return L.join('\r');
+  L=L.map(l=>l.slice(3));if(this.raw)return L.join('\r');
+  return L.length<2?L[0].slice(2):[L[0].slice(1,4),...L.map((l,i)=>(i&15).toString(16).toUpperCase()+':'+l.slice(i?2:4))].join('\r')}
+ car(c){if(c.startsWith('ATSH')){this.h=c.slice(4);return 'OK'}if(c.startsWith('AT'))return c==='ATZ'?'ELM327 v1.5':'OK';
+  if(CAR==='rz'&&/^7(D2|4[57])$/.test(this.h))return 'NO DATA';
+  const t=(Date.now()-this.t0)/1000,ph=t%18,sv=ph<3?0:ph<11?(ph-3)*13.75:ph<13?110:Math.max(0,110-(ph-13)*27.5),w=sport?(ph<3?0:ph<11?1:ph<13?.1:ph<17?-1:0):Math.sin(t/4),a=w>0?w*150+3:w*85,w2=v=>[(v>>8)&255,v&255],did=c.slice(2);
+  this.soc=71-(t/60)%50;
+  const E={'03':[0x43,1,0xC1,0x42],'07':[0x47,0],'0A':[0x4A,0]}[c]||(c==='19020D'?[0x59,2,0xFF,...(this.h==='7D2'?[0x0A,0x0F,0,8]:[])]:null);
+  const only={'1022':'7C0','1004':'750','1001':'7C4','1002':'7C4','1021':'7C0'}[did],V=c.startsWith('21')||(only&&only!==this.h)?null:({'1F9A':()=>[14,0,...w2(Math.round((268-a*.05)/.015625)),...w2(Math.round(a*10)&65535)],'1F5B':()=>[Math.round(this.soc*2.55)],'1F0D':()=>[Math.round(sport?sv:52+w*18)],'1075':()=>[1,1,1,1].flatMap(()=>w2(Math.round(((sport?sv:52+w*18)+327.68)*100))),
+   '10A1':()=>[...w2(32768+Math.round(3400+w*1100)),0,0,0,0,...w2(Math.round((w*110+4096)*8))],'15EE':()=>[43,118],'15F7':()=>[0x81,0x20],'111C':()=>[24],'1829':()=>[79],'182A':()=>[76],'1F05':()=>[112],'1F0C':()=>w2(w>.5?7200:0),'106E':()=>[14],'1F5C':()=>[108],
+   '182E':()=>Array.from({length:CARS[CAR].cells},(_,i)=>w2(Math.round((3.712-a*.0004+Math.sin(i*2.7)*.006-(i===40?.018:0))*13107))).flat(),'1005':()=>[0,0x9F,0,0x9C,0,0x9F,0,0xA0,0,0],'2021':()=>[3,1,4,2],'1004':()=>[72,71,72,73].concat(this.h==='750'?[0]:[]),'10A2':()=>[...w2(32768+Math.round(3300+w*900)),0,0,0,0,...w2(Math.round((w*40+4096)*8))],'1021':()=>[137],'1022':()=>w2(Math.round((18.1-t*.01)*100)),'1001':()=>w2(2450),'1002':()=>w2(1930)})[did];
+  let G=null;if(!V&&!E){const q=TB[CAR].find(x=>x[1]===this.h&&x[2]===c);if(!q)return 'NO DATA';
+   const n=Math.max(...q[3].map(s=>s[1]+s[2]));G=Array(Math.ceil(n/8)).fill(0);const TY={'°C':34,'%':22,'V':13.1,'rpm':1200,'psi':34,'km':12000,'公里':0,'kPa':300,'L':0,'A':8,'Nm':0,'km/h':52,'mA':600,'°':4,'kW':1};
+   q[3].forEach((s,j)=>{const o=s[6]||{};let r=o.m?+Object.keys(o.m)[/位置/.test(s[0])?j%4:0]:/失火次數/.test(s[0])?0:/里程/.test(s[0])?12000:Math.round(((/第 . 組/.test(s[0])?3.71:/剩餘汽油/.test(s[0])?28:/升壓|高壓側|目標電壓/.test(s[0])&&s[5]==='V'?268:TY[s[5]]??0)-s[4])/s[3]);
+    r=Math.max(0,Math.min(2**s[2]-1,r));for(let k=0;k<s[2];k++)if(Math.floor(r/2**(s[2]-1-k))%2)G[(s[1]+k)>>3]|=128>>((s[1]+k)&7)})}
+  const p=E||[0x62,parseInt(did.slice(0,2),16),parseInt(did.slice(2),16),...(V?V():G)];if(c.startsWith('21'))p.splice(0,3,0x61,parseInt(c.slice(2),16));const x=b=>b.map(n=>n.toString(16).padStart(2,'0')).join('').toUpperCase(),r=RX(this.h),e=this.h==='750'?'2A':'',n=e?1:0;
+  if(p.length<=7-n)return r+e+x([p.length,...p]);
+  const o=[r+e+x([16|p.length>>8,p.length&255,...p.slice(0,6-n)])];for(let i=6-n,k=1;i<p.length;i+=7-n,k++)o.push(r+e+x([32|k%16,...p.slice(i,i+7-n)]));return o.join('\r')}}
+/* 輪詢 */
+async function get(k){if((miss[k]||0)>=3)return;
+ try{Object.assign(S,await elm.read(k));miss[k]=0;S.ok=Date.now();if(k==='fuel')fuelAdd(S.fuel,S.ok);else if(k==='hv')resAdd(S.ok);else if(k==='cells')celAdd();else if(k==='a12')auxAdd();else if(k==='whl')decAdd(S.ok,S.whl);if(k==='spd'&&lampOn&&(miss.whl||0)>=3)decAdd(S.ok,S.spd,1);if(sport&&k==='spd')tick(S.ok,S.spd)}
+ catch(e){if(e.message==='逾時'||/通訊/.test(e.message)){S.err=(S.err||0)+1}else miss[k]=(miss[k]||0)+1;for(const q in KEYS[k])delete S[KEYS[k][q]];throw e}}
+const KEYS={fuel:['fuel'],hv:['v','a'],soc:['soc'],spd:['spd'],whl:['whl'],mot:['rpm','tq'],rm:['rrpm','rtq'],v12:['v12'],v7c:['v12'],a12:['a12'],dc:['dc'],tmax:['tmax'],tmin:['tmin'],cool:['cool'],ac:['ac'],oil:['oil'],erpm:['erpm'],cells:['cells'],tire:['tire'],tid:['tid'],tt:['tt'],cab:['cab'],out:['out'],ang:['ang']};
+/* 跑車儀表：錶盤只畫一次，之後每格只更新指針、燈條與數字。樣式為自繪，不含任何車廠商標 */
+let gtOn=false,gtLay='',gtMax=null,gtSt=store.get('gts','neo'),gtRaf=0,gtSw=0,gtL=0,gtSlow=33;
+const GS={neo:'科技',fer:'法拉利風格',gr:'GR GT 風格'},gtT={p:1/3,r:0,s:0},gtC={p:0,r:0,s:0},gtE={};if(!GS[gtSt])gtSt='neo';
+const TH={gr:{bg:'linear-gradient(#1b2126,#2a3136 38%,#0b0d0f 62%,#050607)'},
+ fer:{bg:'radial-gradient(circle at 50% 35%,#4a060b,#0a0203 72%)',f:['#ffe04a','#f0ad00'],ink:'#141414',nd:'#d20a1b',mu:'#4a3a00',rg:'#0b7a4d',rim:['#e9e9ec','#3a3b3f'],ce:'#6d1017',sm:{f:['#1d1d20','#09090a'],ink:'#ffffff',nd:'#ff2a36',mu:'#b9b9bd',rim:['#b5b6ba','#2a2a2d']}},
+ neo:{bg:'radial-gradient(circle at 50% 35%,#06233a,#01040a 70%)',ce:'#0f4a63'}};
+const gA=f=>135+270*Math.max(0,Math.min(1,f)),gP=(x,y,r,a)=>[x+r*Math.cos(a*Math.PI/180),y+r*Math.sin(a*Math.PI/180)].map(v=>v.toFixed(1)).join(' ');
+const gD=(x,y,r,f0,f1)=>{const a=gA(f0),b=gA(f1);return `M${gP(x,y,r,a)}A${r} ${r} 0 ${b-a>180?1:0} 1 ${gP(x,y,r,b)}`},gArc=(x,y,r,f0,f1,c,w)=>`<path d="${gD(x,y,r,f0,f1)}" fill="none" stroke="${c}" stroke-width="${w}"/>`;
+const gT=(id,x,y,s,c='',an='middle',t='',col='')=>`<text${id?` id="${id}"`:''} class="${c}" x="${x}" y="${y}" font-size="${s}" text-anchor="${an}"${col?` style="fill:${col}"`:''}>${t}</text>`;
+function gDial(k,x,y,r,lo,hi,maj,min,lab,zones,fs,th,g){let q=`<circle cx="${x}" cy="${y}" r="${r}" fill="url(#gf${g})" stroke="url(#gm${g})" stroke-width="${r*.045}"/>`;
+ for(const [a,b,c] of zones)q+=gArc(x,y,r*.9,(a-lo)/(hi-lo),(b-lo)/(hi-lo),c,r*.055);
+ const N=Math.round((hi-lo)/min);for(let i=0;i<=N;i++){const v=lo+i*min,M=Math.abs(v/maj-Math.round(v/maj))<1e-6,a=gA(i/N);q+=`<path d="M${gP(x,y,r*.93,a)}L${gP(x,y,r*(M?.79:.86),a)}" stroke="${th.ink}" stroke-width="${r*(M?.024:.011)}"/>`;
+  if(M){const [tx,ty]=gP(x,y,r*.67,a).split(' ');q+=gT('',tx,(+ty+fs*.36).toFixed(1),fs,'i','middle',lab(v),th.ink)}}return q}
+const gNd=(k,x,y,r,th)=>`<g id="gn${k}" transform="rotate(135 ${x} ${y})"><path d="M${x-r*.16} ${y-r*.03}L${x+r*.86} ${y-r*.009}L${x+r*.86} ${y+r*.009}L${x-r*.16} ${y+r*.03}Z" fill="${th.nd}"/></g><circle cx="${x}" cy="${y}" r="${r*.09}" fill="#17181a" stroke="#3b3d41" stroke-width="${r*.015}"/>`;
+// 科技樣式：分段光條＋外層光暈
+function gSeg(k,x,y,r,n,w){let q=`<path id="gg${k}" fill="none" stroke="#19c8ff" stroke-width="${w*2.1}" opacity=".2"/>`;for(let i=0;i<n;i++)q+=`<path id="gs${k}${i}" d="${gD(x,y,r,(i+.14)/n,(i+.86)/n)}" fill="none" stroke="#0c2733" stroke-width="${w}"/>`;
+ return q+`<circle cx="${x}" cy="${y}" r="${r-w*1.1}" fill="none" stroke="#1fd0ff" stroke-width="1" opacity=".45"/><g class="sp1" style="transform-origin:${x}px ${y}px"><circle cx="${x}" cy="${y}" r="${r+w*1.15}" fill="none" stroke="#1fd0ff" stroke-width="1.6" stroke-dasharray="${r*.5} ${r*.18} ${r*.06} ${r*.18}" opacity=".6"/></g>`}
+const gMix=(a,b,t)=>'#'+[0,1,2].map(i=>Math.round(a[i]+(b[i]-a[i])*t).toString(16).padStart(2,'0')).join(''),gHue=t=>t<.55?gMix([20,220,255],[126,92,255],t/.55):gMix([126,92,255],[255,34,120],(t-.55)/.45);
+// GR GT 風格：依 2025-12 發表照片的版面自繪；中央大字原為檔位，讀不到檔位所以改放電池功率
+const GR=[['水溫',40,120],['機油',40,140],['電池',0,60],['12V',10,15]],TANK={prius:40,rav4:55};
+function grBuild(w,ev){const W=w?800:400,H=w?340:800,cx=w?400:200,L=(d,o=.75)=>`<path d="${d}" fill="none" stroke="#7d868c" stroke-width="1.6" opacity="${o}"/>`,I='#fff',M='#a9b1b6';let q='';
+ const y0=w?112:196,bw=w?20:24,n=14,x0=cx-n*bw/2;
+ q+=w?L('M70 84H206L262 106H538L594 84H730')+L('M70 262H206L258 236H542L594 262H730'):L('M14 160H48L70 186H330L352 160H386')+L('M14 408H48L74 382H326L352 408H386');
+ q+=gT('gv',cx,w?72:138,w?60:92,'','middle','',I)+gT('',cx,w?92:166,w?13:17,'','middle','km/h',M);
+ for(let i=0;i<n;i++)q+=`<rect id="gl${i}" x="${x0+i*bw+1}" y="${y0}" width="${bw-2}" height="${w?13:18}" fill="#23282c"/>`;
+ q+=gT('gr',cx+(w?6:8),w?148:246,w?20:26,'','end','',I)+gT('',cx+(w?14:18),w?148:246,w?11:14,'','start',(ev?'馬達':'引擎')+' RPM',M)+gT('gk',cx+(w?24:36),w?222:362,w?74:112,'','middle','',I)+gT('',cx-(w?112:166),w?222:362,w?22:28,'','start','kW',M);
+ const bx=w?70:16,by=w?124:448,rh=w?31:36,bl=w?84:66;[ev?'車內':'水溫',ev?'車外':'機油','電池','12V'].forEach((t,i)=>{const y=by+i*rh;q+=gT('',bx,y,13,'','start',t,M)+`<rect x="${bx+34}" y="${y-8}" width="${bl}" height="5" fill="#3a4147"/><rect id="gb${i}" x="${bx+34}" y="${y-8}" width="0" height="5" fill="#d8c09a"/><path d="M${bx+34} ${y+1}H${bx+34+bl*.78}" stroke="#8d959a"/><path d="M${bx+34+bl*.78} ${y+1}H${bx+34+bl}" stroke="#e0212e" stroke-width="1.6"/>`+gT('gc'+i,bx+34+bl+(w?56:58),y,w?17:18,'','end','',I)});
+ const tx=w?662:296,ty=w?172:502,k=w?1:1.12;q+=`<g transform="translate(${tx} ${ty}) scale(${k})"><path d="M-14 -40Q0 -47 14 -40Q18 -30 17 -14L18 24Q17 40 11 43Q0 46 -11 43Q-17 40 -18 24L-17 -14Q-18 -30 -14 -40Z" fill="#aab0b4"/><path d="M-12 -14Q0 -21 12 -14L10 -3Q0 -7 -10 -3Z" fill="#14181b"/><path d="M-10 21Q0 25 10 21L11 31Q0 35 -11 31Z" fill="#14181b"/><path d="M-10 0V18M10 0V18" stroke="#14181b" stroke-width="2.4"/></g>`;
+ for(let i=0;i<4;i++){const l=i%2===0,x=tx+(l?-1:1)*(w?26:28),y=ty+(i<2?-22:36)*k;q+=gT('gw'+i,x,y,w?19:20,'',l?'end':'start','',I)+gT('gq'+i,x+(l?-1:1)*(w?34:36),y,w?13:12,'',l?'end':'start','',M)}
+ q+=gT('',tx,ty+(w?62:70),11,'','middle','psi　°C',M);
+ const bar=(id,x,y,l,n,c)=>q+=gT('',x,y,13,'','start',n,M)+`<rect x="${x}" y="${y+8}" width="${l}" height="7" fill="#3a4147"/><rect id="${id}" x="${x}" y="${y+8}" width="0" height="7" fill="${c}"/>`;
+ const l=w?160:368;gtE.l={bl,l};if(w){bar('gz0',70,288,l,'電量','#3be07a');q+=gT('gs1',230,288,18,'','end','',I);if(!ev){bar('gz1',570,288,l,'剩餘汽油','#fff');q+=gT('gu',730,288,18,'','end','',I)}
+  q+=gT('',330,288,12,'','end','扭力',M)+gT('gc4',338,288,17,'','start','',I)+gT('',452,288,12,'','end','最大',M)+gT('gc5',460,288,17,'','start','',I)+`<rect x="70" y="313" width="54" height="19" fill="none" stroke="#3be07a" id="gn" />`+gT('gn1',97,327,13,'','middle','READY','#3be07a')}
+ else{bar('gz0',16,636,l,'電量','#3be07a');q+=gT('gs1',384,636,20,'','end','',I);if(!ev){bar('gz1',16,684,l,'剩餘汽油','#fff');q+=gT('gu',384,684,20,'','end','',I)}
+  q+=`<rect x="16" y="738" width="66" height="24" fill="none" stroke="#3be07a" id="gn"/>`+gT('gn1',49,755,15,'','middle','READY','#3be07a')+gT('',150,756,14,'','end','扭力',M)+gT('gc4',160,756,21,'','start','',I)+gT('',300,756,14,'','end','最大',M)+gT('gc5',310,756,21,'','start','',I)}
+ $('gsv').setAttribute('viewBox',`0 0 ${W} ${H}`);$('gsv').innerHTML=q;gtE.c={};$('gy').textContent='樣式：'+GS.gr}
+function grPaint(){const f=gtC.p,z=1/3,up=f>=z,n=Math.min(7,Math.round(up?(f-z)*180/100*7:(z-f)*180/50*7)),hot=n===7&&up;for(let i=0;i<14;i++){const d=i<7?i:13-i;gS('gl'+i,'fill',up?(d<n?(hot&&d===6?'#3aa0ff':d<4?'#5cf01a':'#f0202c'):'#23282c'):6-d<n?'#22b8ff':'#23282c')}
+ gS('gz0','width',(gtC.s*gtE.l.l).toFixed(1))}
+function grDraw(ev){[[ev?S.cab:S.cool],[ev?S.out:S.oil],[S.tmax],[S.v12]].forEach(([v],i)=>{const [,a,b]=ev&&i<2?[0,-10,50]:GR[i];gS('gb'+i,'width',v==null?0:(Math.max(0,Math.min(1,(v-a)/(b-a)))*gtE.l.bl).toFixed(1))});
+ wheels().forEach((x,i)=>$('gq'+i).textContent=nf(x.t));const on=S.ok&&Date.now()-S.ok<8000;gS('gn','opacity',on?1:.2);gS('gn1','opacity',on?1:.2);if(!ev){$('gu').textContent=S.fuel==null?'--':nf(S.fuel,1)+' L';gS('gz1','width',S.fuel==null?0:(Math.min(1,S.fuel/(TANK[CAR]||50))*gtE.l.l).toFixed(1))}}
+function gtBuild(w){const ev=!!CARS[CAR].ev,neo=gtSt==='neo',th=TH[gtSt],sm=th.sm||th,W=w?800:400,H=w?376:800,G=gtE.g=w?{p:[400,200,162],r:[118,142,86],s:[682,142,86]}:{p:[200,258,176],r:[104,530,84],s:[296,530,84]},[cx,cy,R]=G.p,[ax,ay,ar]=G.r,[bx,by,br]=G.s,I='#e9fbff',C=neo?'#6fb9cf':'';
+ $('gt3').style.background=th.bg;$('gt3').classList.toggle('neo',neo);if(gtSt==='gr')return grBuild(w,ev);let q='';
+ if(!neo)q='<defs>'+[[th,'a'],[sm,'b']].map(([t,g])=>`<radialGradient id="gf${g}"><stop offset="0" stop-color="${t.f[0]}"/><stop offset="1" stop-color="${t.f[1]}"/></radialGradient><linearGradient id="gm${g}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${t.rim[0]}"/><stop offset=".5" stop-color="${t.rim[1]}"/><stop offset="1" stop-color="${t.rim[0]}"/></linearGradient>`).join('')+'</defs>';
+ else{let d='';for(let i=0;i<44;i++){const a=i*360/44+(i*37%11);d+='M'+gP(cx,cy,R*(.75+(i*7%5)*.1),a)+'L'+gP(cx,cy,900,a)}q=`<path id="gw" class="wp" d="${d}" stroke="#35cfff" stroke-width="1.5" opacity=".34" fill="none" stroke-dasharray="46 180"/><circle cx="${cx}" cy="${cy}" r="${R*1.02}" fill="#020912" opacity=".9"/>`}
+ const lx=cx-150,ly=w?10:46;for(let i=0;i<15;i++)q+=`<rect id="gl${i}" x="${lx+i*20+1.5}" y="${ly}" width="16" height="9" rx="3" fill="#1c1d20"/>`;
+ if(neo){q+=gSeg('p',cx,cy,R*.88,54,R*.12)+gSeg('r',ax,ay,ar*.86,30,ar*.13)+gSeg('s',bx,by,br*.86,30,br*.13);
+  for(const v of [-60,-30,0,30,60,90,120]){const [x,y]=gP(cx,cy,R*.67,gA((v+60)/180)).split(' ');q+=gT('',x,+y+5,R*.085,'','middle',v,C)}
+  q+=gT('gv',cx,cy+R*.17,R*.56,'i','middle','',I)+gT('',cx,cy+R*.33,R*.09,'','middle','km/h',C)+gT('gk',cx,cy+R*.6,R*.17,'i','middle','','#35e6ff')+gT('',cx,cy+R*.73,R*.075,'','middle','電池功率 kW',C)}
+ else q+=gDial('p',cx,cy,R,-60,120,30,6,v=>v,[[-60,0,th.rg],[100,120,'#e0212e']],R*.115,th,'a')+gT('',cx,cy-R*.3,R*.08,'','middle','電池功率 kW',th.mu)+gNd('p',cx,cy,R,th)
+  +`<rect x="${cx-R*.3}" y="${cy+R*.2}" width="${R*.6}" height="${R*.36}" rx="8" fill="#050506" stroke="#2c2e32"/>`+gT('gv',cx,cy+R*.5,R*.33,'i')+gT('',cx,cy+R*.67,R*.08,'','middle','km/h',th.mu)+gT('gk',cx,cy+R*.86,R*.13,'i','middle','',th.ink);
+ const mk=(k,x,y,r,lo,hi,maj,min,z,id,n)=>q+=(neo?gT(id,x,y+r*.12,r*.36,'i','middle','',I):gDial(k,x,y,r,lo,hi,maj,min,v=>v,[z],r*.17,sm,'b')+gNd(k,x,y,r,sm)+gT(id,x,y+r*.5,r*.23,'i','middle','',sm.ink))+gT('',x,y+r*(neo?.38:.75),r*.13,'','middle',n,neo?C:sm.mu);
+ ev?mk('r',ax,ay,ar,0,16,4,1,[14,16,'#e0212e'],'gr','馬達 rpm'):mk('r',ax,ay,ar,0,6,1,.5,[5,6,'#e0212e'],'gr','引擎 rpm');mk('s',bx,by,br,0,100,25,5,[0,15,'#e0212e'],'gs1','電量 %');
+ const cell=(x,y,cw,h,id,n)=>q+=`<rect x="${x}" y="${y}" width="${cw-6}" height="${h}" rx="7" fill="#08090c" fill-opacity=".82" stroke="${th.ce}"/>`+(h<45?gT('',x+8,y+h*.63,11,'m','start',n)+gT(id,x+cw-13,y+h*.68,17,'i','end'):gT('',x+8,y+15,11,'m','start',n)+gT(id,x+cw-14,y+41,21,'i','end'));
+ const L=[['gc0',ev?'車內':'水溫'],['gc1',ev?'車外':'機油'],['gc2','電池'],['gc3','12V'],['gc4','扭力'],['gc5','最大']],T=['左前','右前','左後','右後'];
+ if(w){L.forEach(([i,n],k)=>cell(k%2?122:12,248+(k>>1)*42,110,38,i,n));T.forEach((n,k)=>cell(k%2?690:580,248+(k>>1)*60,110,54,'gw'+k,n+' psi'))}
+ else{L.forEach(([i,n],k)=>cell(14+k%3*126,628+(k/3|0)*55,126,50,i,n));T.forEach((n,k)=>cell(14+k*94.5,738,94.5,50,'gw'+k,n+' psi'))}
+ $('gsv').setAttribute('viewBox',`0 0 ${W} ${H}`);$('gsv').innerHTML=q;gtE.c={};gtE.w=null;$('gy').textContent='樣式：'+GS[gtSt]}
+const gS=(i,k,v)=>{const c=gtE.c,q=i+k;if(c[q]!==v){c[q]=v;$(i).setAttribute(k,v)}};
+function gtPaint(){if(gtSt==='gr')return grPaint();const G=gtE.g,neo=gtSt==='neo';for(const k of 'prs'){const [x,y,r]=G[k],f=gtC[k];
+  if(!neo){gS('gn'+k,'transform',`rotate(${gA(f).toFixed(1)} ${x} ${y})`);continue}
+  const n=k==='p'?54:30,z=k==='p'?1/3:0,lo=Math.min(z,f),hi=Math.max(z,f),rg=k==='p'&&f<z;for(let i=0;i<n;i++){const m=(i+.5)/n,on=m>lo&&m<hi;gS('gs'+k+i,'stroke',!on?'#0c2733':rg?'#1effa0':k==='s'?(f<.15?'#ff2278':'#1effc0'):gHue(k==='p'?(m-z)/(1-z):m))}
+  gS('gg'+k,'d',hi-lo>.004?gD(x,y,+(r*(k==='p'?.88:.86)).toFixed(1),lo,hi):'M0 0');gS('gg'+k,'stroke',rg?'#1effa0':k==='s'?'#1effc0':gHue(k==='p'?Math.max(0,(f-z)/(1-z)):f))}
+ const n=Math.round(gtC.p>=1/3?(gtC.p-1/3)*180/100*15:-(1/3-gtC.p)*180/50*15);for(let i=0;i<15;i++)gS('gl'+i,'fill',n>0&&i<n?(neo?gHue(i/14):i<6?'#22d36b':i<11?'#ffd21f':'#ff2b38'):n<0&&i>=15+n?'#22b8ff':'#1c1d20')}
+function gtTick(t){gtRaf=0;if(!gtOn)return;gtRaf=requestAnimationFrame(gtTick);if(t-gtL<30)return;const raw=t-gtL,dt=Math.min(200,raw);gtL=t;if(raw<1000){gtSlow=gtSlow*.95+raw*.05;if(gtSlow>85)$('gt3').classList.add('lite')}const sw=t<gtSw,still=matchMedia('(prefers-reduced-motion:reduce)').matches,e=still?1:1-Math.exp(-dt/(sw?150:180));
+ for(const k in gtT){const g=sw&&!still?1:gtT[k];gtC[k]+=(g-gtC[k])*e;if(Math.abs(g-gtC[k])<.0005)gtC[k]=g}gtPaint()}
+function gtDraw(kw){const w=innerWidth>innerHeight,k=CAR+w+gtSt;if(k!==gtLay){gtLay=k;gtBuild(w);gtPaint()}
+ const ev=!!CARS[CAR].ev,t=(i,v)=>{const e=$(i);if(e.textContent!==v)e.textContent=v};if(kw!=null&&kw>(gtMax??0))gtMax=kw;
+ const r=ev?S.rpm==null?null:Math.abs(S.rpm):S.erpm,cl=v=>Math.max(0,Math.min(1,v));gtT.p=cl(((kw??0)+60)/180);gtT.r=cl((r??0)/(ev?16000:6000));gtT.s=cl((S.soc??0)/100);
+ t('gv',nf(S.spd));t('gk',gtSt==='gr'?nf(kw):gtSt==='neo'?nf(kw,1):nf(kw,1)+' kW');t('gr',nf(r));t('gs1',nf(S.soc)+(gtSt==='gr'&&S.soc!=null?'%':''));
+ if(gtSt==='neo'){const v=S.spd??0,b=v<1?0:v<30?1:v<60?2:v<90?3:4;if(b!==gtE.w){gtE.w=b;$('gw').style.animationDuration=[14,5,2.6,1.5,.9][b]+'s'}}
+ const u=(v,d,x)=>v==null?'--':nf(v,d)+x,C='°C';t('gc0',ev?u(S.cab,0,C):u(S.cool,0,C));t('gc1',ev?u(S.out,0,C):u(S.oil,0,C));t('gc2',u(S.tmax,0,C));t('gc3',u(S.v12,1,'V'));t('gc4',u(S.tq,0,'Nm'));t('gc5',u(gtMax,0,'kW'));wheels().forEach((x,i)=>t('gw'+i,nf(x.p)));
+ if(gtSt==='gr')grDraw(ev);if(!gtRaf)gtRaf=requestAnimationFrame(gtTick)}
+const gtGo=()=>{gtC.p=gtC.r=gtC.s=0;gtSw=performance.now()+950;draw()}; // 掃錶
+function gtSet(on){gtOn=on;$('gt3').hidden=!on;if(APP)Native.full(on);else if(on)document.documentElement.requestFullscreen?.().catch(()=>{});else if(document.fullscreenElement)document.exitFullscreen();on?gtGo():draw()}
+/* 煞車燈推估：四輪輪速算減速度，和法規門檻比；讀不到真正的燈號 */
+let lampOn=false,db=[],dec=null,ep=null,eps=[];
+function decAdd(t,v,raw){if(v==null)return;if(db.length&&t-db[db.length-1][0]>1500)db=[];db.push([t,v]);const W=raw?2500:1200;while(t-db[0][0]>W)db.shift();
+ const n=db.length;if(n<3||t-db[0][0]<(raw?1200:400)){dec=null;return}
+ let mt=0,mv=0,a=0,b=0;for(const [x,y] of db){mt+=(x-t)/n;mv+=y/n}for(const [x,y] of db){a+=(x-t-mt)*(y-mv);b+=(x-t-mt)**2}dec=-a/b*1000/3.6;
+ if(dec>=.5&&v>3){if(!ep)ep={t,v0:db[0][1],v,p:dec};ep.v=v;ep.p=Math.max(ep.p,dec)}else if(ep&&(dec<.3||v<=3)){if(ep.p>=.7){eps.unshift({...ep,v:Math.min(ep.v,v)});eps.length=Math.min(eps.length,20)}ep=null}}
+const LV=d=>d>1.3?['應該會亮','bd']:d>.7?['可能會亮','wn']:['應該不亮','gd'];
+function lampDraw(kw){const ev=!!CARS[CAR].ev;$('lb').hidden=ev;const on=lampOn&&!ev;$('lx').hidden=!on;$('lb').setAttribute('aria-pressed',on);$('lb').textContent=on?'煞車燈推估 開啟中（按一下關閉）':'煞車燈推估（B 檔減速）';if(!on)return;
+ const v=S.whl??S.spd,no=dec==null||v==null,s=no?['--','']:v<=3?['停車中','']:LV(dec),g=(x,c)=>`<em class="${c}" style="font-style:normal">${x}</em>`;
+ $('gl').innerHTML=tile([['煞車燈（推估）',g(...s),''],['減速度',no?'--':Math.max(0,dec).toFixed(2),'m/s²'],['每秒減速',no?'--':nf(Math.max(0,dec)*3.6,1),'km/h'],['回充功率',kw==null?'--':nf(Math.max(0,-kw),1),'kW']]);
+ $('ln').textContent=(miss.whl||0)>=3?'讀不到四輪輪速，改用一般車速計算，反應較慢、較不準。':'';
+ $('lt').innerHTML=eps.length?'<tr><th>時間</th><th>車速</th><th>最大減速度</th><th>推估</th></tr>'+eps.slice(0,8).map(e=>`<tr><td>${new Date(e.t).toLocaleTimeString('zh-TW',{hour12:false})}</td><td>${nf(e.v0)}→${nf(e.v)}</td><td>${e.p.toFixed(2)}</td><td>${LV(e.p)[0]}</td></tr>`).join(''):''}
+/* Sport+：只用讀到的車速、功率計算，不送任何寫入指令 */
+let sport=false,best={},T={};
+const cross=(a,b,v)=>a[0]+(b[0]-a[0])*(v-a[1])/(b[1]-a[1]);
+function tick(t,v){
+ const l=T.l;T.l=[t,v];
+ if(!l||t-l[0]>3000){T={l:[t,v],z:v===0?t:null};return}
+ if(v===0){T.z=t;T.m=null;T.t0=null;T.top=0;T.a60=null;return}
+ if(T.z!=null&&T.t0==null){ // 用起步後前兩筆車速回推起步時間
+  if(!T.m){T.m=[t,v];T.top=v}
+  else if(v>T.m[1])T.t0=Math.max(T.z,Math.min(T.m[0],T.m[0]-T.m[1]*(t-T.m[0])/(v-T.m[1])))
+  else if(v<T.m[1])T.z=null}
+ const put=(k,s)=>{T[k]=s;if(best[k]==null||s<best[k])best[k]=s};
+ if(T.t0!=null){if(v<T.top-5)T.t0=T.z=null;else{T.top=Math.max(T.top,v);
+  for(const q of[50,100])if(l[1]<q&&v>=q&&!(T.done||={})[q]){T.done[q]=1;put('s'+q,(cross(l,[t,v],q)-T.t0)/1000)}}}
+ if(v<60)T.a60=null;else if(l[1]<60)T.a60=cross(l,[t,v],60);
+ if(T.a60!=null&&l[1]<100&&v>=100){put('r',(cross(l,[t,v],100)-T.a60)/1000);T.a60=null}
+ if(l[1]===0)T.done={}}
+const mkw=()=>S.tq==null||S.rpm==null?null:(S.tq*S.rpm+(S.rtq!=null&&S.rrpm!=null?S.rtq*S.rrpm:0))/9549.3;
+const RC=h=>sport?h.replaceAll('#35e0a1','#ff4d5a').replaceAll('#1fbf86','#d0303c').replaceAll('#0b3a2e','#3a0f16').replaceAll('#0c3a2e','#3a0f16').replaceAll('#2b8f73','#8f3b43'):h;
+function drawSport(kw){$('cv').classList.toggle('sp',sport);$('sx').hidden=!sport;$('sb').setAttribute('aria-pressed',sport);$('sb').textContent=sport?'Sport+ 開啟中（按一下關閉）':'Sport+ 性能模式';if(!sport)return;
+ const m=mkw(),up=(k,v)=>{if(v!=null&&v>0&&!(best[k]>=v))best[k]=v};up('kw',kw);up('mk',m);up('nm',S.tq);up('v',S.spd);
+ const s=k=>best[k]==null?'--':best[k].toFixed(1);
+ $('gs').innerHTML=tile([['0–100 最佳',s('s100'),'秒'],['0–50 最佳',s('s50'),'秒'],['60–100 最佳',s('r'),'秒'],['最高車速',nf(best.v),'km/h'],['電池最大輸出',s('kw'),'kW'],['前馬達最大扭力',nf(best.nm),'Nm'],['馬達出力（推算）',m==null?'--':m.toFixed(0),'kW'],['馬達最大出力',best.mk==null?'--':best.mk.toFixed(0)+'／'+(best.mk*1.35962).toFixed(0),'kW／匹']])}
+let wantCells=true,busy=false,full=null;
+async function loop(id,name){const FAST=CARS[CAR].fast,SLOW=CARS[CAR].slow;let i=0,cAt=0,tAt=0;const t0=Date.now();S.err=0;
+ while(id===run){
+  if(busy){await new Promise(r=>setTimeout(r,200));continue}
+  for(const k of FAST){if(id!==run)return;if(k==='soc'&&S.soc!=null&&i%(sport?8:5))continue;try{await get(k)}catch{}if(lampOn&&!CARS[CAR].ev&&k!=='soc')try{await get('whl')}catch{}}
+  const n=i++,s=SLOW[(sport?n/8|0:n)%SLOW.length],go=!sport||n%8===0;if(go)try{await get(s)}catch{}
+  if(id!==run)return;
+  if(go&&(s==='v12'||s==='v7c')&&S.v12!=null){hist.push([Date.now(),S.v12]);while(hist[0]&&Date.now()-hist[0][0]>6e5)hist.shift()}
+  if(tab===1&&(wantCells||Date.now()-cAt>15000)){wantCells=false;cAt=Date.now();try{await get('cells')}catch(e){$('cs').textContent='電芯讀取失敗：'+e.message}}
+  if(Date.now()-tAt>20000&&!busy&&!(sport&&S.spd>0)){tAt=Date.now();for(const k of ['tid','tire','tt']){if(id!==run)return;try{await get(k)}catch{}}}
+  {const n=Date.now();evAdd(n,simT);tpAdd(n);capAdd(n)}
+  if(recOn)trip.push([Date.now(),S.spd,S.soc,S.v,S.a,S.rpm,S.tq,S.v12,S.cool,S.oil,S.tmax]);
+  if(Date.now()-Math.max(S.ok||0,t0)>18e4)return stop('車輛 3 分鐘沒有回應，已自動中斷，避免耗 12V 電瓶。'+(APP&&auto?'重新打開 App 會自動再連。':''),1);
+  if(!S.ok||Date.now()-S.ok>8000)stat('已接上接收器，但車輛沒有回應。請確認車子是 READY 狀態。',1);else stat(name+'｜更新中'+(recOn?'｜記錄 '+trip.length+' 筆':''));
+  draw();await new Promise(r=>setTimeout(r,15))}}
+function stop(msg,bad){run++;if(io&&!(io instanceof Sim))store.set('ev_'+(evLoad(),CAR),evb);else evc=null;evl=[];gtMax=null;db=[];dec=ep=null;eps=[];tpStop();hbq='';simH={};rr=[];const o=io;io=null;elm=null;o&&o.close();for(const k in S)delete S[k];$('con').textContent='連線';$('demo').disabled=false;stat(msg,bad);try{wake&&wake.release()}catch{}wake=null;draw()}
+/* 自動重連：斷線後 3、5、10、15、30 秒…再試，約 10 分鐘後暫停；按「中斷」就不再試 */
+let auto=false,rt=0,rn=0;
+const known=()=>APP?Native.saved():Ble.last?.name||(Ble.last?'接收器':'');
+function noAuto(){auto=false;clearTimeout(rt);rt=0;rn=0}
+function again(msg){if(!auto||io||rt||!known())return;
+ if(rn>=20){rn=0;return stat(msg+' 已試約 10 分鐘，先暫停。請按「連線」再試。',1)}
+ const s=[3,5,10,15][rn]||30;rn++;if(APP)Native.hold(rn<9);$('con').textContent='中斷';stat(msg+` ${s} 秒後自動重連（第 ${rn} 次）。`,1);
+ rt=setTimeout(()=>{rt=0;if(auto&&!io)start(APP?Nat:Ble,true)},s*1000)}
+function toggle(){if(io||rt){const r=io instanceof Sim;noAuto();return stop(r?'已中斷。資料已停止更新。':'已中斷，不會自動重連。要再連請按「連線」。')}
+ noAuto();auto=true;start(APP?Nat:Ble)}
+window.__fg=()=>{if(APP&&auto&&!io){clearTimeout(rt);rt=0;rn=0;start(Nat,true)}}; // 回到 App 時馬上再連
+async function start(I,re){if(io)return;
+ if(I===Ble&&!navigator.bluetooth)return stat('這個瀏覽器不支援藍牙。iPhone 請用 Bluefy 開啟本頁。',1);
+ const me=io=new I,id=++run;for(const k in miss)delete miss[k];hist.length=0;$('con').textContent='中斷';$('demo').disabled=true;stat(re?`自動連線中：${known()}…`:'連線中…');
+ try{const n=await me.open(()=>{if(io===me){stop('藍牙已斷線。',1);again('藍牙已斷線。')}},re);if(io!==me)return me.close();
+  elm=new Elm(me,log);stat('設定接收器…');await elm.init();if(io!==me)return;
+  try{navigator.bluetooth?.setScreenDimEnabled?.(true)}catch{}try{navigator.wakeLock?.request('screen').then(w=>{if(io===me)wake=w;else w.release()},()=>{})}catch{}
+  rn=0;knownUi();wantCells=true;tpInit(me instanceof Sim);hbq='';loop(id,n)}
+ catch(e){if(io!==me)return;const no=e.name==='NotFoundError',m=no?'沒有選擇接收器。':'連線失敗：'+e.message+'。';stop(m,1);if(no||/試用|權限|允許|沒有藍牙/.test(m))noAuto();else again(m)}}
+function knownUi(){if(APP){const n=Native.saved();$('kd').textContent=n?'已記住：'+n+'。打開 App 會自動連線，斷線也會自動重連。':'還沒記住接收器，連上一次就會記住。';$('kb').disabled=!n}}
+/* 畫面 */
+const tile=a=>a.map(([n,v,u])=>`<div><span>${n}</span><b>${v}</b><small>${u}</small></div>`).join('');
+/* 行程：連線後自動累積；距離＝車速積分，電＝電壓×電流積分，油＝油箱讀數前後差 */
+let tp=null,tl=null,fb=[],tps=0,tpq='',simT=false;
+const med=a=>{const b=[...a].sort((x,y)=>x-y),n=b.length;return n?(b[(n-1)>>1]+b[n>>1])/2:null},hm=ms=>{const m=Math.round(ms/6e4);return m>=60?Math.floor(m/60)+' 時 '+m%60+' 分':m+' 分'};
+function tpEnd(){if(tp&&!simT&&tp.km>=.3){const L=store.get('tl_'+CAR,[]);L.push({t:tp.t0,ms:tp.t1-tp.t0,km:+tp.km.toFixed(2),ek:+tp.ek.toFixed(2),o:+tp.o.toFixed(3),i:+tp.i.toFixed(3),f:tpFuel(tp),s0:tp.s0,s1:tp.s1});store.set('tl_'+CAR,L.slice(-300))}
+ tp=null;tl=null;fb=[];tpq='';if(!simT)store.set('tp_'+CAR,null)}
+function tpInit(sim){simT=sim;tl=null;fb=[];tpq='';if(sim){tp=null;return}
+ tp=store.get('tp_'+CAR,null);if(tp&&Date.now()-tp.t1>18e5)tpEnd()}
+function tpStop(){if(simT){tp=null;simT=false}else if(tp)store.set('tp_'+CAR,tp);tl=null;fb=[];qs=null;rl=null;tpq=''}
+// 引擎整趟沒轉就是 0；油面會晃，取最近 5 次的中間值
+function tpFuel(x){if(!x.eng&&x.ek>0)return 0;return x.f0==null?null:Math.max(0,+(x.fu+x.f0-x.f1).toFixed(2))}
+function fuelAdd(v,now){if(!tp||v==null)return;fb.push(v);if(fb.length>5)fb.shift();if(fb.length<5)return;const m=med(fb);
+ if(tp.f0==null){tp.f0=tp.f1=tp.fm=m;return}
+ if(m>tp.fm+2){tp.fu+=Math.max(0,tp.f0-tp.fm);tp.f0=tp.f1=tp.fm=m;tp.rf=now;return} // 加過油
+ if(tp.rf&&now-tp.rf<12e4&&m>tp.f0)tp.f0=tp.fm=m;
+ tp.f1=m;tp.fm=Math.min(tp.fm,m)}
+function tpAdd(now){const v=S.spd,kw=evKw();if(v==null||kw==null){tl=null;return}
+ if(!tp)tp={t0:now,t1:now,km:0,ek:0,o:0,i:0,f0:null,f1:null,fm:null,fu:0,eng:false,s0:S.soc??null,s1:null};
+ if(tp.s0==null)tp.s0=S.soc??null;if(S.soc!=null)tp.s1=S.soc;const run=S.erpm>0;if(run)tp.eng=true;
+ if(tl&&now-tl[0]<15000){const h=(now-tl[0])/36e5,k=(v+tl[1])/2*h,e=(kw+tl[2])/2*h;tp.km+=k;if(S.erpm===0&&tl[3]===0)tp.ek+=k;if(e>0)tp.o+=e;else tp.i-=e}
+ tl=[now,v,kw,S.erpm];tp.t1=now;if(!simT&&now-tps>15000){tps=now;store.set('tp_'+CAR,tp)}}
+const per=(e,km)=>km>=1?nf(e/km*100,1):'--',kml=(km,f)=>f>=.5?nf(km/f,1):'--';
+function tpDraw(){const C=CARS[CAR];$('tpb').hidden=!!C.ev;$('tpv').hidden=!C.ev;if(C.ev)return;const x=tp||store.get('tp_'+CAR,null),n=x&&x.o-x.i,f=x&&tpFuel(x);
+ $('tph').textContent=x?(io?'本次行程':'上次未結束的行程'):'本次行程';
+ $('gt').innerHTML=tile([['距離',x?nf(x.km,1):'--','km'],['時間',x?hm(x.t1-x.t0):'--',''],['放出電量',x?nf(x.o,2):'--','度'],['回充電量',x?nf(x.i,2):'--','度'],['淨用電',x?nf(n,2):'--','度'],['平均電耗',x?per(n,x.km):'--','度／100 km'],['用掉汽油',f==null?'--':'約 '+nf(f,1),'L'],['平均油耗',f==null?'--':f===0&&x.ek>0?'沒用油':kml(x.km,f),f>=.5?'km／L':''],['純電行駛',x&&x.km>.1?nf(Math.min(100,x.ek/x.km*100)):'--','%'],['剩餘汽油',nf(S.fuel,1),'L']]);
+ $('te').disabled=!x||simT;const L=store.get('tl_'+CAR,[]),q=CAR+L.length+(L[L.length-1]?.t||'');if(q===tpq)return;tpq=q;
+ const t=$('tt');t.innerHTML=L.length?'<tr><th>日期</th><th>km</th><th>淨用電</th><th>汽油</th><th></th></tr>':'';$('tx').disabled=!L.length;$('tn').textContent=L.length?'':'還沒有存下的行程。';if(!L.length)return;
+ const s=L.reduce((a,r)=>[a[0]+r.km,a[1]+r.o-r.i,a[2]+(r.f||0)],[0,0,0]),row=(a,b)=>{const w=t.insertRow();a.forEach(v=>w.insertCell().textContent=v);const c=w.insertCell();if(b)c.append(b);return w};
+ row(['合計 '+L.length+' 趟',nf(s[0],1),nf(s[1],1)+' 度',nf(s[2],1)+' L']).style.fontWeight=700;
+ for(let i=L.length-1;i>=Math.max(0,L.length-30);i--){const r=L[i],d=new Date(r.t),b=document.createElement('button');b.textContent='刪';b.setAttribute('aria-label','刪除這趟');b.onclick=()=>{if(confirm('刪除這趟記錄？')){const M=store.get('tl_'+CAR,[]).filter(z=>z.t!==r.t);store.set('tl_'+CAR,M);tpq='';draw()}};
+  row([(d.getMonth()+1)+'/'+d.getDate()+' '+String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0'),nf(r.km,1),nf(r.o-r.i,2)+' 度',r.f==null?'--':nf(r.f,1)+' L'],b)}}
+/* 健康度：全部用讀到的數值推算，不是車廠的健康度數字 */
+const NOM={prius:51};let qs=null,rl=null,rr=[],hbq='';
+const hbGet=()=>store.get('hb_'+CAR,{}),hbPut=o=>{if(!simT)store.set('hb_'+CAR,{...hbGet(),...o});else simH={...simH,...o}};let simH={};
+const amp=()=>S.a==null?null:inv?-S.a:S.a;
+// 容量＝電量每變 1% 實際流過多少 Ah，電量變化滿 20% 才算
+function capAdd(now){const a=amp(),s=S.soc;if(a==null||s==null){qs=null;return}
+ if(!qs||now-qs.t>5000){qs={t:now,a,s,q:0};return}
+ qs.q+=(a+qs.a)/2*(now-qs.t)/36e5;qs.t=now;qs.a=a;const d=qs.s-s;
+ if(Math.abs(d)>=20&&d*qs.q>0){const c=qs.q/d*100;if(c>1&&c<200)hbPut({cap:{d:today(),c,p:Math.abs(d)}})}}
+// 內阻：電流突然改變時，看電壓跟著掉多少
+function resAdd(now){const a=amp();if(rl&&now-rl[0]<2500&&Math.abs(a-rl[2])>=40){const r=(rl[1]-S.v)/(a-rl[2])*1000;if(r>0&&r<1000){rr.push(r);if(rr.length>60)rr.shift();if(rr.length>=10)hbPut({r:{d:today(),v:med(rr),t:S.tmax??null}})}}
+ rl=[now,S.v,a]}
+function celAdd(){const a=amp();if(a==null||Math.abs(a)>15||!S.cells?.length)return;hbPut({dv:{d:today(),v:(Math.max(...S.cells)-Math.min(...S.cells))*1000}})}
+function auxAdd(){const v=S.v12,a=S.a12;if(v==null||a==null)return;if(Math.abs(a)<=1.5&&v<13.2&&v>8)hbPut({v0:{d:today(),v}});else if(a>.5&&v>=13.2)hbPut({v1:{d:today(),v}})}
+const AUX=v=>v>=12.6?['良好','gd']:v>=12.4?['尚可','gd']:v>=12.2?['偏低，找時間充電或多開','wn']:['過低，建議檢測','bd'];
+function hbDraw(){const h=simT?simH:hbGet(),n=NOM[CAR],k=JSON.stringify([h,CAR,qs&&Math.round(qs.s-S.soc)]);if(k===hbq)return;hbq=k;
+ const p=h.cap&&n?h.cap.c/n*100:null,g=(x,c)=>`<em class="${c}" style="font-style:normal">${x}</em>`;
+ const cg=p==null?['還沒算出','']:p>=80?['良好','gd']:p>=70?['有衰退','wn']:['明顯衰退，建議回廠','bd'],dg=!h.dv?['--','']:h.dv.v<=20?['均勻','gd']:h.dv.v<=50?['稍有落差','wn']:['落差大，建議檢測','bd'];
+ $('gh').innerHTML=tile([['估計健康度',p==null?'--':'約 '+nf(Math.min(100,p)),p==null?'':'%'],['判斷',g(...cg),''],['推算容量',h.cap?nf(h.cap.c,1):'--',n?'Ah／新車 '+n:'Ah'],['內阻',h.r?nf(h.r.v):'--','mΩ'],['電芯最大差',h.dv?nf(h.dv.v):'--','mV'],['電芯狀況',g(...dg),'']]);
+ $('hc').textContent=h.cap?`容量在 ${h.cap.d} 算出，電量變化 ${nf(h.cap.p)}%，誤差約 ±${nf(80/h.cap.p,0)}%。`:`開車或充電時保持連線，電量變化滿 20% 就會算出容量${qs&&S.soc!=null?`（目前 ${nf(Math.abs(qs.s-S.soc))}%）`:''}。`;
+ const a=h.v0?AUX(h.v0.v):['--',''];$('ga').innerHTML=tile([['沒在充電時的電壓',h.v0?nf(h.v0.v,1):'--','V'],['判斷',g(...a),''],['充電電壓',h.v1?nf(h.v1.v,1):'--','V'],['充電系統',!h.v1?'--':h.v1.v<=15?g('正常','gd'):g('偏高，建議檢測','bd'),'']])}
+/* 時速與耗電：每 10 km/h 一格，累積 [秒, kWh, km] */
+let evc=null,evb={},evl=[],evs=0,evq='';
+const evRef=v=>(.4+.0574404*v+8.33824e-6*v*v*v)/v*100;
+function evLoad(){if(evc!==CAR){evc=CAR;evb=store.get('ev_'+CAR,{});evl=[]}return evb}
+const evKw=()=>S.a==null||S.v==null?null:S.v*(inv?-S.a:S.a)/1000;
+function evAdd(now,sim){evLoad();const kw=evKw(),v=S.spd;
+ if(v==null||kw==null||v<15||S.erpm>0){evl=[];return}
+ const l=evl[evl.length-1];if(l&&now-l[0]>3000)evl=[];evl.push([now,v,kw]);while(now-evl[0][0]>5000)evl.shift();
+ if(evl.length<3||now-evl[0][0]<3000)return;const q=evl.map(x=>x[1]);if(Math.max(...q)-Math.min(...q)>3)return;
+ const p=evl[evl.length-2],dt=(now-p[0])/1000,b=Math.floor((v+p[1])/20),e=evb[b]||(evb[b]=[0,0,0]);
+ e[0]+=dt;e[1]+=(kw+p[2])/2*dt/3600;e[2]+=(v+p[1])/2*dt/3600;
+ if(!sim&&now-evs>10000){evs=now;store.set('ev_'+CAR,evb)}}
+function evDraw(){evLoad();const C=CARS[CAR];$('eb').hidden=!!C.ev;if(C.ev)return;const ref=CAR==='prius';$('er').hidden=!ref;
+ const X=v=>34+v*2.4,Y=e=>202-Math.max(0,Math.min(25,e))*7.2,kw=evKw(),v=S.spd,on=v>=15&&kw>0&&!(S.erpm>0),P=Object.entries(evb).filter(([,e])=>e[0]>=20&&e[2]>0).map(([,e])=>[e[2]/e[0]*3600,e[1]/e[2]*100,e[0],e[1]/e[0]*3600]);
+ const s=on?`目前 ${nf(v)} km/h：${nf(kw,1)} kW，每百公里 ${nf(kw/v*100,1)} 度`:S.erpm>0?'引擎運轉中，暫停統計耗電。':P.length?`已累積 ${P.length} 個時速區間。`:'以純電穩定行駛時，會自動累積您車上的實測。';
+ $('et').textContent=s;const key=CAR+s+P.map(p=>p[2]|0);if(key===evq)return;evq=key;let h='';
+ for(const e of[0,5,10,15,20,25])h+=`<path d="M34 ${Y(e)}H346" stroke="#324246" stroke-width="${e?.6:1.2}"/><text x="29" y="${Y(e)+4}" text-anchor="end">${e}</text>`;
+ for(let q=0;q<=130;q+=20)h+=`<text x="${X(q)}" y="217" text-anchor="middle">${q}</text>`;
+ h+='<text x="6" y="14">度／100 km</text><text x="346" y="229" text-anchor="end">km/h</text>';
+ if(ref){let d='';for(let q=20;q<=130;q+=2)d+=(d?'L':'M')+X(q).toFixed(1)+' '+Y(evRef(q)).toFixed(1);h+=`<path d="${d}" fill="none" stroke="#a5b5b4" stroke-width="1.8" stroke-dasharray="5 4"/>`;
+  for(const q of[40,60,80,100,120])h+=`<text x="${X(q)}" y="${Y(evRef(q))+17}" text-anchor="middle">${evRef(q).toFixed(1)}</text>`}
+ if(P.length>1)h+=`<path d="M${P.map(p=>X(p[0]).toFixed(1)+' '+Y(p[1]).toFixed(1)).join('L')}" fill="none" stroke="#58d0b4" stroke-width="2.4"/>`;
+ for(const p of P)h+=`<circle cx="${X(p[0])}" cy="${Y(p[1])}" r="4.5" fill="#58d0b4"/><text class="y" x="${X(p[0])}" y="${Y(p[1])-9}" text-anchor="middle">${p[1].toFixed(1)}</text>`;
+ if(on)h+=`<circle cx="${X(Math.min(v,130))}" cy="${Y(kw/v*100)}" r="6" fill="none" stroke="#ffd85a" stroke-width="2.5"/>`;
+ $('ev').innerHTML=h}
+function draw(){
+ const a=S.a==null?null:(inv?-S.a:S.a),kw=a==null||S.v==null?null:S.v*a/1000;
+ if(gtOn)return gtDraw(kw);
+ if(tab===5){tpDraw();evDraw()}if(tab===3)hbDraw();if(tab===0){drawSport(kw);lampDraw(kw);drawCar(kw,kw!=null&&kw>.15,kw!=null&&kw<-.15);const c=CARS[CAR];
+  $('g0').innerHTML=tile([['大電池電壓',nf(S.v),'V'],['大電池電流',nf(a,1),'A'],['馬達轉速',nf(S.rpm),'rpm'],[SH[CAR].rm?'前／後馬達扭力':'馬達扭力',nf(S.tq)+(SH[CAR].rm?'／'+nf(S.rtq):''),'Nm'],...(c.ev?[]:[['引擎轉速（推定）',nf(S.erpm),'rpm'],['引擎水溫',nf(S.cool),'°C'],['機油溫度',nf(S.oil),'°C']]),...(c.ev?[['車內溫度',nf(S.cab,1),'°C'],['車外溫度',nf(S.out,1),'°C'],['方向盤角度',nf(S.ang),'°']]:[['空調耗電',nf(S.ac,1),'kW']])])}
+ if(tab===1){const c=S.cells;if(c){const lo=Math.min(...c),hi=Math.max(...c);$('cs').textContent=`最高 ${hi.toFixed(3)} V，最低 ${lo.toFixed(3)} V（第 ${c.indexOf(lo)+1} 顆），相差 ${((hi-lo)*1000).toFixed(0)} mV`;
+  $('cb').innerHTML=c.map((v,i)=>`<div class="${v===lo?'lo':v===hi?'hi':''}"><em>${i+1}</em>${v.toFixed(2)}</div>`).join('')}else $('cb').innerHTML=''}
+ if(tab===2){$('g2').innerHTML=tile([['12V 電壓',nf(S.v12,1),'V'],['12V 電流',nf(S.a12,1),'A'],...(CAR==='prius'?[['大電池轉 12V',nf(S.dc,1),'A']]:[])]);chart()}}
+// 四輪：用感測器回報的輪位代碼（1 左前 2 右前 3 左後 4 右後）排位置；沒有回報就用常見順序
+function wheels(){const N=['左前','右前','左後','右後'],ok=S.tid&&[1,2,3,4].every(k=>S.tid.includes(k)),q=ok?S.tid:[3,1,4,2];
+ return N.map((n,i)=>{const k=q.indexOf(i+1);return {n,p:S.tire?.[k],t:S.tt?.[k]}})}
+/* 車身線條照原廠型錄的三視圖／側面圖描點，單位公尺 */
+const SH={"prius":{"W":1.782,"fo":0.974,"wb":2.75,"r":0.34,"sp":10,"rail":[[1.255,0.7,1.005],[1.404,0.63,1.101],[1.77,0.55,1.262],[2.168,0.5,1.353],[2.6,0.48,1.378],[3.098,0.48,1.343],[3.496,0.51,1.275],[3.868,0.58,1.166],[4.26,0.65,1.114],[4.492,0.72,1.063]],"dlo":[[1.255,0.747,0.998],[1.404,0.679,1.098],[1.77,0.573,1.253],[2.168,0.516,1.336],[2.6,0.501,1.359],[3.031,0.514,1.34],[3.43,0.562,1.269],[3.662,0.606,1.204],[3.868,0.659,1.127],[3.662,0.69,1.082],[3.363,0.716,1.043],[2.583,0.758,0.982],[1.902,0.78,0.934],[1.537,0.78,0.931]],"sh":[[0.591,0.81,0.847],[0.906,0.86,0.882],[1.388,0.875,0.908],[1.936,0.87,0.895],[2.566,0.86,0.94],[3.164,0.85,0.998],[3.662,0.83,1.04],[4.094,0.8,1.047],[4.475,0.73,1.043]],"hood":[[0.06,0.3,0.702],[0.159,0.5,0.747],[0.442,0.68,0.828],[0.906,0.73,0.989],[1.255,0.7,1.005]],"sill":[[1.338,0.86,0.174],[3.38,0.86,0.174]],"S":[[[[0.076,0.55,0.245],[0.126,0.72,0.225],[0.442,0.85,0.167]],1.5,1],[[[4.475,0.73,1.043],[4.442,0.77,0.87],[4.406,0.82,0.644],[4.552,0.74,0.425],[4.452,0.8,0.322],[4.21,0.86,0.187]],1.4,1],[[[1.438,0.885,0.238],[3.347,0.885,0.258]],0.9,0],[[[1.936,0.875,0.18],[2.467,0.89,0.316],[2.898,0.89,0.316],[3.347,0.875,0.193]],0.8,1],[[[1.428,0.79,0.94],[1.378,0.875,0.87],[1.371,0.89,0.708],[1.431,0.885,0.238]],1,1],[[[2.616,0.5,1.353],[2.583,0.79,0.992],[2.55,0.89,0.708],[2.566,0.885,0.251]],1,1],[[[3.689,0.8,1.076],[3.752,0.85,0.902],[3.722,0.87,0.766]],0.9,1],[[[0.309,0.86,0.29],[0.11,0.8,0.328],[0.043,0.72,0.435]],1.3,0],[[[2.284,0.89,0.87],[2.517,0.89,0.87]],1.6,0],[[[3.994,0.83,1.005],[4.001,0.85,0.876],[4.26,0.83,0.876],[4.253,0.8,1.014],[3.994,0.83,1.005]],0.7,0]],"X":[[[[0.06,0.3,0.702],[0.037,0,0.689]],1.4],[[[1.255,0.7,1.005],[1.172,0.42,1.031],[1.122,0,1.04]],1.2],[[[2.062,0.5,1.34],[1.985,0,1.346]],1.3],[[[3.197,0.47,1.327],[3.164,0,1.353]],1.1],[[[4.492,0.72,1.063],[4.525,0.5,1.089],[4.539,0,1.098]],1.5],[[[0.093,0.38,0.651],[0.03,0.3,0.638],[0.017,0,0.631]],1.2],[[[0.076,0.55,0.245],[0.07,0,0.245]],1.5],[[[0.093,0.66,0.274],[0.03,0.48,0.399],[0.01,0,0.399]],1.2],[[[0.093,0.66,0.274],[0.06,0.4,0.29],[0.05,0,0.29]],0.8],[[[4.452,0.8,0.322],[4.585,0.6,0.348],[4.598,0,0.354]],1]],"H":[[0.591,0.81,0.847],[0.309,0.68,0.786],[0.11,0.5,0.728],[0.06,0.34,0.67],[0.076,0.36,0.618],[0.276,0.74,0.689],[0.475,0.82,0.773]],"D":[[0.568,0.8,0.837],[0.309,0.68,0.783],[0.116,0.51,0.731]],"T":[[4.442,0.77,0.87],[4.512,0.5,0.908],[4.525,0,0.915]],"M":[[[1.853,0.8,1.111],[1.753,0.97,1.121],[1.653,0.97,1.101]],[[1.63,0.8,1.014],[1.653,0.96,1.005],[1.836,0.97,1.014]]],"eng":1,"rm":0,"arch":1,"bat":[2.35,3.2,0.56,0.2,0.4],"b12":[4.05,-0.6,0.42],"L":4.599},"rav4":{"W":1.855,"fo":0.915,"wb":2.69,"r":0.358,"sp":10,"rail":[[1.465,0.79,1.137],[1.718,0.74,1.306],[2.027,0.67,1.478],[2.336,0.65,1.531],[3.077,0.64,1.55],[3.478,0.63,1.541],[3.853,0.6,1.556],[4.205,0.56,1.512]],"dlo":[[1.526,0.84,1.125],[1.718,0.779,1.275],[1.996,0.703,1.462],[2.274,0.682,1.516],[2.567,0.68,1.541],[3.355,0.68,1.544],[3.478,0.68,1.531],[3.702,0.71,1.447],[3.836,0.773,1.291],[3.769,0.804,1.212],[3.509,0.812,1.194],[2.521,0.836,1.134],[1.841,0.85,1.097]],"sh":[[0.609,0.87,1.019],[1.039,0.9,1.081],[1.434,0.915,1.069],[2.459,0.92,1.062],[3.509,0.91,1.119],[4.104,0.88,1.131],[4.456,0.76,1.197]],"hood":[[0.101,0.5,0.938],[0.202,0.68,0.981],[0.619,0.79,1.034],[1.008,0.81,1.066],[1.224,0.8,1.125],[1.465,0.79,1.137]],"sill":[[1.455,0.9,0.263],[3.169,0.9,0.256]],"S":[[[[0.393,0.935,0.475],[0.449,0.935,0.588],[0.584,0.935,0.819],[0.689,0.935,0.856],[1.131,0.935,0.856],[1.23,0.935,0.812],[1.316,0.935,0.619],[1.369,0.935,0.494]],1.6,0],[[[3.132,0.935,0.512],[3.185,0.935,0.65],[3.293,0.935,0.819],[3.386,0.935,0.856],[3.87,0.935,0.856],[3.977,0.935,0.806],[4.057,0.935,0.65],[4.104,0.935,0.525]],1.6,0],[[[0.08,0.6,0.263],[0.219,0.8,0.231],[0.456,0.88,0.206]],1.4,1],[[[0.017,0.62,0.381],[0.15,0.86,0.362],[0.428,0.91,0.356]],1,0],[[[1.446,0.925,0.369],[1.656,0.93,0.425],[2.892,0.93,0.447],[3.108,0.925,0.369]],1.1,0],[[[4.533,0.7,1.175],[4.54,0.73,0.931],[4.546,0.76,0.713],[4.6,0.72,0.541],[4.54,0.72,0.322]],1.3,0],[[[4.546,0.76,0.713],[4.372,0.88,0.506],[4.077,0.92,0.438]],1,0],[[[4.54,0.72,0.322],[4.071,0.88,0.306]],1.3,0],[[[1.434,0.8,1.119],[1.428,0.92,0.931],[1.421,0.925,0.525],[1.465,0.9,0.269]],1,1],[[[2.577,0.68,1.538],[2.512,0.85,1.134],[2.472,0.925,0.838],[2.459,0.9,0.269]],1,1],[[[3.361,0.68,1.541],[3.509,0.85,1.194],[3.534,0.91,1.05],[3.509,0.93,0.856]],0.9,1],[[[2.064,0.6,1.531],[2.336,0.58,1.591],[2.892,0.57,1.631],[3.386,0.56,1.625],[3.719,0.56,1.594]],1.6,1],[[[3.937,0.6,1.488],[4.171,0.68,1.353],[4.456,0.76,1.2]],1.3,1],[[[2.197,0.925,0.956],[2.444,0.925,0.963]],1.6,0],[[[3.2,0.92,1.031],[3.454,0.92,1.044]],1.6,0],[[[3.722,0.9,1.125],[3.953,0.89,1.131],[3.95,0.92,0.981],[3.729,0.92,0.981],[3.722,0.9,1.125]],0.7,0],[[[0.219,0.8,0.719],[0.212,0.84,0.588],[0.268,0.88,0.494]],1,0],[[[0.087,0.52,0.822],[0.028,0.68,0.706],[0.035,0.52,0.6]],1.3,0]],"X":[[[[0.101,0.5,0.938],[0.087,0,0.944]],1.4],[[[1.465,0.79,1.137],[1.347,0.5,1.15],[1.301,0,1.163]],1.2],[[[2.052,0.66,1.488],[2.002,0,1.531]],1.3],[[[3.853,0.6,1.556],[3.853,0,1.594]],1],[[[4.205,0.56,1.512],[4.188,0,1.544]],1.5],[[[4.456,0.76,1.2],[4.479,0,1.206]],1.1],[[[0.087,0.52,0.822],[0.031,0.46,0.863],[0.017,0,0.863]],1.3],[[[0.035,0.52,0.6],[0.014,0,0.6]],1.3],[[[0.024,0.58,0.775],[0.01,0,0.775]],0.7],[[[0.024,0.62,0.688],[0.007,0,0.688]],0.7],[[[0.017,0.62,0.381],[0.007,0.42,0.556],[0.0,0,0.556]],1],[[[0.08,0.6,0.263],[0.01,0.4,0.306],[0.003,0,0.306]],1.5],[[[0.017,0.62,0.381],[0.003,0,0.4]],1],[[[4.54,0.72,0.322],[4.546,0,0.306]],1.1]],"H":[[0.609,0.87,1.019],[0.289,0.7,0.975],[0.087,0.5,0.919],[0.122,0.56,0.812],[0.306,0.8,0.863]],"D":[[0.584,0.87,1.006],[0.296,0.72,0.963],[0.108,0.52,0.909]],"T":[[4.111,0.9,1.016],[4.329,0.85,1.172],[4.523,0.7,1.169],[4.53,0.72,1.038],[4.111,0.9,1.016]],"M":[[[1.619,0.86,1.206],[1.65,1.03,1.259],[1.811,1.04,1.256]],[[1.835,0.86,1.144],[1.823,1.02,1.119],[1.625,1.03,1.113]]],"eng":1,"rm":1,"arch":0,"bat":[2.62,2.95,0.52,0.36,0.6],"b12":[4.0,-0.62,0.45],"L":4.6},"rz":{"W":1.895,"fo":0.975,"wb":2.85,"r":0.372,"sp":20,"rail":[[1.544,0.79,1.156],[1.825,0.73,1.338],[2.143,0.64,1.511],[2.714,0.62,1.563],[3.416,0.6,1.563],[3.79,0.57,1.558],[4.071,0.52,1.516]],"dlo":[[1.582,0.84,1.142],[1.731,0.796,1.235],[2.012,0.707,1.409],[2.255,0.662,1.497],[2.714,0.65,1.535],[3.416,0.652,1.516],[3.5,0.666,1.488],[3.659,0.772,1.282],[3.566,0.806,1.217],[3.369,0.815,1.198],[2.667,0.827,1.175],[2.012,0.837,1.156]],"sh":[[0.585,0.81,0.922],[0.983,0.89,0.987],[1.544,0.93,1.048],[2.714,0.915,1.123],[3.416,0.88,1.189],[3.744,0.84,1.254],[4.258,0.8,1.226],[4.642,0.73,1.207]],"hood":[[0.351,0.3,0.889],[0.585,0.48,0.941],[0.936,0.66,1.025],[1.263,0.76,1.095],[1.544,0.8,1.132]],"sill":[[1.394,0.9,0.248],[3.416,0.9,0.248]],"S":[[[[0.023,0.5,0.285],[0.14,0.75,0.248],[0.562,0.89,0.229]],1.5,1],[[[4.773,0.52,1.226],[4.782,0.56,1.095],[4.792,0.62,0.927],[4.736,0.68,0.861],[4.745,0.74,0.683],[4.792,0.7,0.655],[4.806,0.64,0.468]],1.3,0],[[[4.221,0.89,0.281],[4.539,0.78,0.332],[4.806,0.64,0.468]],1.3,1],[[[1.413,0.92,0.285],[2.012,0.935,0.318],[2.602,0.94,0.374],[3.018,0.94,0.402],[3.407,0.92,0.29]],1,1],[[[3.814,0.56,1.488],[4.165,0.6,1.404],[4.642,0.72,1.217]],1.2,1],[[[1.54,0.82,1.123],[1.53,0.93,0.87],[1.544,0.94,0.496],[1.6,0.9,0.253]],1,1],[[[2.723,0.65,1.53],[2.658,0.84,1.17],[2.639,0.92,1.011],[2.602,0.94,0.374],[2.583,0.9,0.253]],1,1],[[[3.673,0.84,1.273],[3.739,0.87,1.189],[3.627,0.94,0.763]],1,1],[[[1.217,0.93,0.955],[1.469,0.93,0.983],[1.469,0.94,0.805],[1.207,0.94,0.8],[1.217,0.93,0.955]],0.7,0],[[[2.316,0.93,1.001],[2.592,0.93,1.001]],1.6,0],[[[3.369,0.91,1.067],[3.65,0.9,1.076]],1.6,0],[[[4.282,0.92,0.449],[4.352,0.9,0.533],[4.792,0.7,0.655]],0.9,0],[[[0.351,0.3,0.889],[0.14,0.33,0.833],[0.066,0.36,0.796],[0.075,0.5,0.59],[0.131,0.69,0.393],[0.351,0.85,0.393],[0.309,0.76,0.749]],1.3,0],[[[0.023,0.27,0.833],[0.066,0.36,0.796]],1.1,0],[[[0.585,0.82,0.917],[0.538,0.88,0.683],[0.552,0.9,0.393]],0.8,1]],"X":[[[[0.351,0.3,0.889],[0.337,0,0.889]],1.3],[[[0.023,0.27,0.833],[0.005,0,0.838]],1.4],[[[1.544,0.79,1.156],[1.287,0.45,1.151],[1.203,0,1.151]],1.2],[[[2.143,0.62,1.511],[2.036,0,1.535]],1.3],[[[3.79,0.57,1.558],[3.814,0,1.61]],1],[[[4.071,0.52,1.516],[4.052,0,1.544]],1.5],[[[4.642,0.72,1.217],[4.764,0.5,1.235],[4.792,0,1.24]],1.5],[[[0.066,0.55,0.342],[0.019,0.43,0.449],[0.009,0,0.449]],1.1],[[[0.066,0.55,0.342],[0.014,0,0.337]],1.1],[[[0.023,0.5,0.285],[0.009,0,0.29]],1.5],[[[4.806,0.64,0.468],[4.81,0,0.44]],1]],"H":[[0.585,0.81,0.922],[0.328,0.62,0.903],[0.07,0.37,0.8],[0.14,0.5,0.763],[0.328,0.74,0.767]],"D":[[0.538,0.79,0.908],[0.328,0.62,0.889],[0.103,0.39,0.81]],"T":[[4.095,0.88,1.151],[4.483,0.79,1.114],[4.773,0.54,1.095],[4.792,0,1.095]],"M":[[[1.778,0.88,1.198],[1.862,1.03,1.301],[1.965,1.07,1.292]],[[1.975,0.88,1.161],[1.965,1.05,1.151],[1.755,1.03,1.123]]],"eng":0,"rm":1,"arch":1,"bat":[1.5,3.08,0.76,0.23,0.39],"b12":[0.8,0.3,0.76],"L":4.805}};
+function shape(car){
+ const c=SH[car],H=c.W/2,L=c.L,ca=.66,sa=.751,se=.5,ce=.866,D=13,k=79*4.6/L*.97;
+ const P=(x,y,z)=>{const X=x-L/2,Z=z-.6,u=X*ca+y*sa,a=X*sa-y*ca,d=D/(D+a*ce-Z*se);return [180+u*k*d,324-(a*se+Z*ce)*k*d]};
+ const cr=(p,n=8)=>{const o=[];for(let i=0;i<p.length-1;i++){const a=p[i-1]||p[i],b=p[i],q=p[i+1],e=p[i+2]||q;for(let j=0;j<n;j++){const t=j/n;o.push(b.map((_,m)=>.5*(2*b[m]+(q[m]-a[m])*t+(2*a[m]-5*b[m]+4*q[m]-e[m])*t*t+(3*b[m]-a[m]-3*q[m]+e[m])*t*t*t)))}}o.push(p[p.length-1]);return o};
+ const pt=q=>P(...q).map(v=>v.toFixed(1)).join(' '),path=(p,z)=>'M'+p.map(pt).join('L')+(z?'Z':''),mir=p=>p.map(([x,y,z])=>[x,-y,z]);
+  const g=(p,o=.95,w=1.6,c='#35e0a1')=>`<path d="${p}" fill="none" stroke="${c}" stroke-width="${w*4}" opacity="${(o*.13).toFixed(3)}"/><path d="${p}" fill="none" stroke="${c}" stroke-width="${w}" opacity="${o}"/>`;
+ const f=(p,o)=>`<path d="${p}" fill="#1fbf86" opacity="${o}"/>`;
+ const ful=p=>[...p,...mir(p.slice(0,-1)).reverse()],sl=(p,w,s,o)=>g(path(s?cr(p):p),o,w);
+ const circ=(x,y,r,a0=0,a1=360,n=28)=>Array.from({length:n+1},(_,i)=>{const a=(a0+(a1-a0)*i/n)*Math.PI/180;return [x+r*Math.cos(a),y,c.r+r*Math.sin(a)]});
+ const nsp=c.sp,wx=[c.fo,c.fo+c.wb],wheel=(x,s)=>{const y=s*(H-.03),y2=s*(H-.24),R=c.r,o=s>0?1:.5;let q=`<path d="${path(circ(x,y,R),1)}" fill="#071513" opacity="${s>0?.92:.5}"/>`+g(path(circ(x,y2,R),1),o*.35,1)+g(path(circ(x,y,R),1),o,1.7)+g(path(circ(x,y,R*.76),1),o*.75,1);
+  for(let i=0;i<nsp;i++){const a=(i*360/nsp+18)*Math.PI/180;q+=`<path d="${path([[x+.05*Math.cos(a),y,R+.05*Math.sin(a)],[x+R*.74*Math.cos(a),y,R+R*.74*Math.sin(a)]])}" stroke="#35e0a1" stroke-width="${nsp>12?.8:1.3}" opacity="${o*.7}"/>`}return q};
+ const arch=(x,s)=>c.arch?g(path(circ(x,s*H*.99,c.r+.05,-12,192)),s>0?.8:.22,1.1)+g(path(circ(x,s*H*.975,c.r+.12,-14,194)),s>0?.6:.15,1):'';
+ const box=(x0,x1,y0,y1,z0,z1)=>{const v=(x,y,z)=>pt([x,y,z]);return {top:`M${v(x0,y0,z1)}L${v(x1,y0,z1)}L${v(x1,y1,z1)}L${v(x0,y1,z1)}Z`,fr:`M${v(x0,y0,z0)}L${v(x0,y1,z0)}L${v(x0,y1,z1)}L${v(x0,y0,z1)}Z`,sd:`M${v(x0,y1,z0)}L${v(x1,y1,z0)}L${v(x1,y1,z1)}L${v(x0,y1,z1)}Z`}};
+ const bx=(b,s,fl,o,w=1.3)=>`<path d="${b.fr}" fill="${fl}" opacity="${o*.8}"/><path d="${b.sd}" fill="${fl}" opacity="${o*.55}"/><path d="${b.top}" fill="${fl}" opacity="${o}"/><path d="${b.fr}${b.sd}${b.top}" fill="none" stroke="${s}" stroke-width="${w}" stroke-linejoin="round"/>`;
+ // 地面格線
+ let grid='';for(let i=-3;i<=9;i++)grid+=`<path d="${path([[i,-3.4,0],[i,3.4,0]])}"/>`;for(let i=-3;i<=3;i++)grid+=`<path d="${path([[-3,i*1.1,0],[9,i*1.1,0]])}"/>`;
+ const flo=[[.12,.6],[.5,.82],[L-.5,.84],[L-.1,.6]].map(([x,y])=>[x,y*H/.9,.24]);
+ let back=`<g stroke="#2b8f73" stroke-width=".8" opacity=".28">${grid}</g><path d="${path([...flo,...mir(flo).reverse()],1)}" fill="#0b3a2e" opacity=".6"/>`;
+ back+=wheel(wx[0],-1)+wheel(wx[1],-1)+arch(wx[0],-1)+arch(wx[1],-1)+c.S.map(q=>sl(mir(q[0]),q[1]*.75,q[2],.24)).join('')+sl(mir(c.sill),1,0,.3)+sl(mir(c.sh),1.1,1,.45)+g(path(cr([...mir(c.dlo),mir(c.dlo)[0]])),.35,1);
+ // 內部機件
+ const [b0,b1,bw,z0,z1]=c.bat,B=box(b0,b1,-bw,bw,z0,z1);let ins='';
+
+ const cylV=(x,y,z0,z1)=>{const e=z=>path(Array.from({length:13},(_,i)=>[x+.045*Math.cos(i*Math.PI/6),y+.045*Math.sin(i*Math.PI/6),z]),1);return `<path d="${e(z0)}${e(z1)}M${pt([x+.045,y,z0])}L${pt([x+.045,y,z1])}M${pt([x-.045,y,z0])}L${pt([x-.045,y,z1])}" fill="none" stroke="#a9bcc0" stroke-width="1"/>`};
+ // 圓柱（軸向為車寬方向）
+ const cyl=(x,z,r,y0,y1,st,fi,id='',nr=0)=>{const ci=(y,q=r)=>path(Array.from({length:25},(_,i)=>{const a=i*15*Math.PI/180;return [x+q*Math.cos(a),y,z+q*Math.sin(a)]}),1);
+  let m='',bA=null;for(let i=0;i<24;i++){const a=i*15*Math.PI/180,n=[Math.cos(a),Math.sin(a)],p=P(x+r*n[0],y1,z+r*n[1]),q=P(x+r*n[0],y0,z+r*n[1]),d=p[0]*(p[1]-q[1])-p[1]*(p[0]-q[0]);const u=(p[0]-q[0]),v=(p[1]-q[1]),h=(v*p[0]-u*p[1]);if(!bA)bA=[[h,p,q],[h,p,q]];if(h>bA[0][0])bA[0]=[h,p,q];if(h<bA[1][0])bA[1]=[h,p,q]}
+  const A=bA[0],Z=bA[1],w=v=>v.map(n=>n.toFixed(1)).join(' ');m+=`<path d="${ci(y0)}" fill="${fi}"/><path d="M${w(A[1])}L${w(A[2])}L${w(Z[2])}L${w(Z[1])}Z" fill="${fi}"/><path d="${ci(y1)}" fill="${fi}"/>`;
+  let l=`<path d="${ci(y1)}M${w(A[1])}L${w(A[2])}M${w(Z[1])}L${w(Z[2])}"/><path d="${ci(y1,r*.4)}" opacity=".8"/>`;for(let i=1;i<=nr;i++)l+=`<path d="${ci(y0+(y1-y0)*i/(nr+1))}" opacity=".45"/>`;
+  return `<g${id?` id="${id}"`:''}>${m}<g fill="none" stroke="${st}" stroke-width="1.3" class="ln">${l}</g></g>`};
+ // 轉子：畫在馬達外側端面，會轉
+ const rot=(x,y,z,r)=>{let q='';for(let i=0;i<8;i++){const a=i*45*Math.PI/180;q+=`M${pt([x+r*.45*Math.cos(a),y,z+r*.45*Math.sin(a)])}L${pt([x+r*.85*Math.cos(a),y,z+r*.85*Math.sin(a)])}`}return `<path class="rt" d="${q}" fill="none" stroke-width="1.5"/>`};
+ const G='#a9bcc0',GF='#1c2c30',fx=wx[0],rx=wx[1],shaft=x=>`<path d="${path([[x,-H+.2,c.r],[x,H-.2,c.r]])}" stroke="#7d9499" stroke-width="3.4" opacity=".75"/>`;
+ ins+=shaft(fx)+(c.rm?shaft(rx):'');
+ let rear='',mx=fx,my=.25,mzz=.45;
+ if(c.eng){ // 引擎在右、馬達與電力控制單元在左
+  const e0=-.62,e1=-.04,ex=fx-.22;let en=bx(box(ex-.2,ex+.22,e0,e1,.24,.62),G,GF,.75,1.2)+bx(box(ex-.13,ex+.17,e0+.04,e1-.03,.62,.76),G,GF,.75,1.1);
+  for(let i=0;i<4;i++){const y=e0+.12+i*.125;en+=cylV(ex+.02,y,.76,.84)}
+  ins+=`<g id="en">${en}</g>`+cyl(fx-.03,c.r+.06,.2,.02,.2,'#d9a441','#2a2413','mg1',1)+cyl(fx-.03,c.r+.06,.17,.2,.46,'#d9a441','#2a2413','mg2',4)+rot(fx-.03,.46,c.r+.06,.17)+bx(box(fx-.33,fx+.08,.04,.44,.64,.8),'#ffb27a','#4a2c14',.7,1.1);
+  mzz=.72;mx=fx+.08}
+ else{ins+=cyl(fx,c.r+.06,.19,-.2,.22,'#d9a441','#2a2413','mg2',5)+rot(fx,.22,c.r+.06,.19)+bx(box(fx-.25,fx+.12,-.26,.12,.62,.8),'#ffb27a','#4a2c14',.65,1.1);mzz=.7;mx=fx+.12;my=0}
+ if(c.rm)rear=cyl(rx-.05,c.r+.04,c.eng?.13:.19,-.2,.2,'#d9a441','#2a2413','mr2',4)+rot(rx-.05,.2,c.r+.04,c.eng?.13:.19);
+ ins+=rear;
+ ins+=bx(B,'#4cc3ff','#0f4f78',.55);
+ let cl='';const n=Math.round((b1-b0)/(b1-b0<.5?.028:.045));for(let i=1;i<n;i++){const x=b0+(b1-b0)*i/n;cl+=`<path class="cell" d="${path([[x,-bw,z1],[x,bw,z1],[x,bw,z0]])}"/>`}
+ ins+=`<g id="cl" stroke="#4cc3ff" stroke-width="1.7" fill="none">${cl}</g>`;
+ const [ax,ay,az]=c.b12;ins+=bx(box(ax,ax+.3,ay-.17,ay+.17,az,az+.26),'#c79bff','#6b3fb0',.5,1.2);
+ // 車殼
+ const near=c.X.filter(q=>q[0][0][0]<L*.55),far=c.X.filter(q=>q[0][0][0]>=L*.55),hd=cr(c.hood),rl=cr(c.rail),dl=cr([...c.dlo,c.dlo[0]]),band=(a)=>f(path([...a,...mir(a).reverse()],1),.13);
+ const ws=rl.filter(q=>q[0]<=near[2][0][0][0]+.02),rf=rl.filter(q=>q[0]>=near[2][0][0][0]);
+ let shell=band(hd)+band(ws).replace('#1fbf86','#5fd9ff').replace('.13','.1')+band(rf)+f(path([...cr(c.sh),...[...c.sill].reverse()],1),.1)+f(path([...rl,...[...cr(c.sh)].reverse()],1),.07)+`<path d="${path(dl,1)}" fill="#5fd9ff" opacity=".1"/>`;
+ shell+=far.map(q=>g(path(cr(ful(q[0]))),.6,q[1])).join('')+sl(mir(c.rail),1.3,1,.7)+sl(mir(c.hood),1.2,1,.7)+near.map(q=>g(path(cr(ful(q[0]),6)),.55+q[1]*.28,q[1]*.95)).join('')
+  +sl(c.hood,1.3,1,.9)+sl(c.rail,1.9,1,1)+sl(c.sh,1.5,1,.95)+g(path(dl),.9,1.3)+sl(c.sill,1.7,0,1)+c.S.map(q=>sl(q[0],q[1],q[2],.5+q[1]*.28)).join('')+arch(wx[0],1)+arch(wx[1],1)+wheel(wx[0],1)+wheel(wx[1],1);
+ for(const s of[-1,1]){const m=[...c.M[0],...c.M[1]].map(([x,y,z])=>[x,y*s,z]);shell+=`<path d="${path(m,1)}" fill="#0c3a2e" opacity=".75"/>`+g(path(m,1),s>0?.95:.6,1.2);const h=c.H.map(([x,y,z])=>[x,y*s,z]);shell+=`<path d="${path(h,1)}" fill="#9fe9ff" opacity=".16"/>`+g(path(h,1),.85,1.1)}
+ // 車燈
+ const lamp=(p,c2)=>`<path d="${path(p)}" stroke="${c2}" stroke-width="7" opacity=".22" stroke-linecap="round" fill="none"/><path d="${path(p)}" stroke="${c2}" stroke-width="2.6" stroke-linecap="round" fill="none"/>`;
+ shell+=lamp(c.D,'#eefcff')+lamp(mir(c.D),'#eefcff')+lamp(c.T,'#ff5a4d')+lamp(mir(c.T),'#ff5a4d').replace(/opacity="\.22"/,'opacity=".1"').replace('stroke-width="2.6"','stroke-width="1.6" opacity=".45"');
+ // 能量線
+const fl=a=>path(cr(a,10)),zt=(z0+z1)/2,chg=car==='prius'?[[4.0,-H*.95,.92],[4.05,-.5,.62],[3.75,-.2,.5],[b1,-.1,zt+.08]]:car==='rz'?[[1.36,H*.97,.92],[1.45,.62,.6],[b0,.35,zt+.08]]:null;
+ return {back,ins,shell,fl:fl([[b0,.2,zt+.06],[(b0+mx)/2+.12,.17,.36],[mx+.12,my,(mzz+.36)/2+.04],[mx,my,mzz]]),flr:c.rm?fl([[b1,0,zt+.05],[(b1+rx)/2,0,zt+.05],[rx-.2,0,c.r+.08]]):'',fa:c.eng?fl([[mx,my-.1,mzz],[1.5,-.3,.34],[b1,-H*.72,.32],[ax,ay,az+.1]]):fl([[mx-.2,.1,.8],[ax+.1,ay-.1,az+.2]]),chg:chg?fl(chg):'',cp:chg&&P(...chg[0]),
+  le:c.eng?P(fx-.42,-.33,.36):null,lm:P(fx,.46,c.r-.24),lr:c.rm?P(rx-.05,.2,c.r-.22):null,
+  w:[[wx[0],-1],[wx[0],1],[wx[1],-1],[wx[1],1]].map(([x,s])=>P(x,s*(H-.03),c.r)),bc:P(b0+(b1-b0)*(c.eng?.5:.8),car==='rav4'?-.22:0,z1),p12:P(ax+.3,ay-.17,az+.26),n}}
+const SHC={};
+let cvKey='';
+function drawCar(kw,out,inn){
+ const c=CARS[CAR],s=SHC[CAR]??=shape(CAR),stl=S.spd!=null&&S.spd<1,plug=inn&&stl&&!!s.chg,rq=S.rtq==null?0:S.rtq>2?1:S.rtq<-2?-1:0,key=CAR+(out?1:inn?2:0)+(S.dc>0.5)+plug+rq,cv=$('cv'),Y='#ffc43d',T=(id,x,y,o='')=>`<text id="${id}" x="${x}" y="${y}" ${o}></text>`;
+ if(key!==cvKey){cvKey=key;const col=out?Y:inn?'#4ce0c0':'#6d858b';
+  const flow=(d,k,co)=>d?`<path d="${d}" fill="none" stroke="${co}" stroke-width="13" opacity=".16" stroke-linecap="round"/><path d="${d}" fill="none" stroke="${co}" stroke-width="5" opacity=".75" stroke-linecap="round"/><path class="${k}" d="${d}" fill="none" stroke="#fffbe8" stroke-width="3" stroke-linecap="round" stroke-dasharray="5 15"/>`:'';
+  // 標籤：左上＝右後、左＝右前、下＝左前、右＝左後（車頭朝左下）
+  const LB=[[4,s.w[0][1]-66-(CAR==='rz'?27:0)],[s.w[1][0]+34,s.w[1][1]+12],[24,Math.max(207,s.w[2][1]-72)],[276,s.w[3][1]+44]],nm=['右前','左前','右後','左後'];
+  LB[1][0]=Math.min(LB[1][0],270);
+  const tag=LB.map(([x,y],i)=>{const w=s.w[i],ex=i===1||i===3?x+(i===3?30:0):x+(i===0?40:80),ey=i===3?y:i===1?y+20:i===0?y+40:y+20;
+   return `<path d="M${ex} ${ey}L${w[0].toFixed(1)} ${w[1].toFixed(1)}" stroke="#35e0a1" stroke-width="1.2" opacity=".7"/><circle cx="${w[0].toFixed(1)}" cy="${w[1].toFixed(1)}" r="3" fill="#35e0a1"/><rect id="tb${i}" x="${x}" y="${y}" width="80" height="40" rx="9" fill="#0a1f1c" fill-opacity=".9" stroke="#2f8f72" stroke-width="1.2"/>`+T('tp'+i,x+8,y+28,'font-size="23" font-weight="600"')+`<text x="${x+44}" y="${y+17}" class="m" font-size="13">${nm[i]}</text>`+T('tt'+i,x+44,y+33,'class="m" font-size="13"')}).join('');
+  const arc=(a0,a1,r)=>{const q=a=>[180+r*Math.cos(a),92+r*Math.sin(a)].map(v=>v.toFixed(1)).join(' ');return `M${q(a0)}A${r} ${r} 0 ${a1-a0>Math.PI?1:0} 1 ${q(a1)}`};
+  cv.innerHTML=`<path d="${arc(Math.PI*.95,Math.PI*2.05,72)}" fill="none" stroke="#20343a" stroke-width="9" stroke-linecap="round"/><path id="pa" fill="none" stroke-width="9" stroke-linecap="round"/><path d="M180 14v12" stroke="#a9bcc0" stroke-width="2"/>`
+   +T('sp',180,82,'font-size="48" font-weight="300" text-anchor="middle"')+`<text x="180" y="102" class="m" font-size="14" text-anchor="middle">km/h</text><text x="92" y="118" font-size="13" text-anchor="middle" style="fill:#4ce0c0">−60</text><text x="268" y="118" font-size="13" text-anchor="middle" style="fill:${Y}">+120 kW</text>`
+   +RC(s.back)+s.ins+`<g>${plug?flow(s.chg,'ff',col):out||inn?flow(s.fl,inn?'fb':'ff',col):''}${rq&&!plug?flow(s.flr,rq<0?'fb':'ff',rq<0?'#4ce0c0':Y):''}${S.dc>.5?flow(s.fa,'ff','#c79bff').replace('stroke-width="5"','stroke-width="3"').replace('stroke-width="13"','stroke-width="8"'):''}</g>`+(s.cp?`<circle cx="${s.cp[0].toFixed(1)}" cy="${s.cp[1].toFixed(1)}" r="4" fill="${plug?'#4ce0c0':'#0a1f1c'}" stroke="#4ce0c0" stroke-width="1.4" opacity="${plug?1:.6}"/>`:'')+RC(s.shell)+tag
+   +T('so',s.bc[0].toFixed(1),(s.bc[1]+2).toFixed(1),'font-size="29" font-weight="700" text-anchor="middle" class="h"')+T('bt',s.bc[0].toFixed(1),(s.bc[1]+21).toFixed(1),'font-size="15" text-anchor="middle" class="h"')
+   +[[s.le,'引擎','le'],[s.lm,'馬達','lm'],[s.lr,'後馬達','lr']].map(([p,n,d])=>p?`<text id="${d}" x="${p[0].toFixed(1)}" y="${p[1].toFixed(1)}" font-size="13" font-weight="600" text-anchor="middle" class="h">${n}</text>`:'').join('')
+   +T('tv',(CAR==='rz'?s.p12[0]-66:Math.min(s.p12[0]+4,286)).toFixed(1),(s.p12[1]-4).toFixed(1),'font-size="16" font-weight="600" class="h" style="fill:#d0aaff"')
+   
+   +T('kw',118,168,'font-size="42" font-weight="300" text-anchor="middle"')+`<rect id="dr" x="62" y="178" width="112" height="25" rx="12.5" fill="${out?'#3a2c08':inn?'#0a3a32':'#1c282b'}" stroke="${col}"/>`+T('dir',118,195.5,`font-size="13.5" font-weight="600" text-anchor="middle" style="fill:${out||inn?col:'#a5b5b4'}"`)}
+ const set=(i,v)=>{const e=$(i);if(e&&e.textContent!==v)e.textContent=v},W=wheels(),mx=Math.max(...W.map(q=>q.p??0));
+ { // 引擎、馬達亮燈：黃＝出力、青＝回收、橘＝引擎運轉
+  const mc=(q)=>q==null||Math.abs(q)<2?'':q>0?Y:'#4ce0c0',pa=(id,k)=>{const e=$(id);if(!e)return;e.style.filter=k?`drop-shadow(0 0 5px ${k})`:'';e.querySelectorAll('.ln').forEach(x=>x.setAttribute('stroke',k||'#8f8468'))};
+  pa('mg2',mc(S.tq));pa('mr2',mc(S.rtq));const run=S.erpm>300,en=$('en');if(en){en.style.opacity=S.erpm==null?.75:run?1:.5;en.style.filter=run?'drop-shadow(0 0 6px #ff8a3c) hue-rotate(0deg)':'';$('le').style.fill=run?'#ff9d57':'';}
+  const R=document.querySelectorAll('#cv .rt');[S.tq,S.rtq].forEach((q,i)=>R[i]&&R[i].setAttribute('stroke',mc(q)||'#a9bcc0'))}
+ set('sp',nf(S.spd));$('kw').innerHTML=(kw==null?'--':Math.abs(kw).toFixed(1))+'<tspan font-size="18" dx="5" style="fill:var(--mu)">kW</tspan>';set('dir',kw==null?'大電池功率':out?(stl?'輸出・車內用電':'輸出'):inn?(plug?'插電充電':stl?'引擎充電':'減速回充'):'待機');{const r=$('dr'),q=Math.max(112,24+19.5*$('dir').textContent.length);if(r){r.setAttribute('width',q);r.setAttribute('x',118-q/2)}}
+ // 弧形功率表：中央 0，右輸出、左回充
+ const pa=$('pa'),m=Math.PI*1.5,h=Math.PI*.55;if(kw==null||(!out&&!inn))pa.setAttribute('d','');else{const a=m+h*(out?Math.min(1,kw/120):-Math.min(1,-kw/60)),q=x=>[180+72*Math.cos(x),92+72*Math.sin(x)].map(v=>v.toFixed(1)).join(' ');pa.setAttribute('d',`M${q(Math.min(a,m))}A72 72 0 0 1 ${q(Math.max(a,m))}`);pa.setAttribute('stroke',out?Y:'#4ce0c0')}
+ [1,0,3,2].forEach((w,i)=>{const d=W[w],lo=d.p!=null&&d.p<mx-4;set('tp'+i,nf(d.p));set('tt'+i,nf(d.t)+'°C');$('tb'+i).setAttribute('stroke',lo?'#ff8a5c':'#2f8f72');$('tp'+i).style.fill=lo?'#ff8a5c':''});
+ set('so',S.soc==null?'--':nf(S.soc)+'%');set('bt',nf(S.tmax)+' °C');set('tv','12V '+nf(S.v12,1)+' V');
+ const cs=document.querySelectorAll('#cl .cell'),on=S.soc==null?0:Math.round(cs.length*S.soc/100);cs.forEach((e,i)=>e.setAttribute('opacity',i<on?.95:.18))}
+function chart(){const e=$('ch'),W=e.clientWidth||320,H=170,Y=v=>H-24-(Math.max(10,Math.min(15,v))-10)/5*(H-40),now=Date.now(),X=t=>38+(W-50)*(1-(now-t)/6e5);
+ e.setAttribute('viewBox',`0 0 ${W} ${H}`);e.innerHTML=[11,12,13,14].map(v=>`<line x1="38" x2="${W-12}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--ln)"/><text x="8" y="${Y(v)+5}" fill="var(--mu)" font-size="13">${v}</text>`).join('')+`<text x="38" y="${H-6}" fill="var(--mu)" font-size="13">10 分鐘前</text><text x="${W-12}" y="${H-6}" text-anchor="end" fill="var(--mu)" font-size="13">現在</text>`+(hist.length?`<polyline fill="none" stroke="var(--hi)" stroke-width="3" points="${hist.map(([t,v])=>X(t).toFixed(1)+','+Y(v).toFixed(1)).join(' ')}"/>`:'')}
+const ck=()=>CAR==='prius'?'charge':'charge_'+CAR;
+const today=()=>{const d=new Date;return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+function recs(){const r=store.get(ck(),[]),t=$('ft');t.innerHTML=r.length?'<tr><th>日期</th><th>電量</th><th>度數</th><th>滿電換算</th><th></th></tr>':'';
+ const base=r.length&&perFull(r[0].k,r[0].a,r[0].b);
+ r.forEach((x,i)=>{const w=t.insertRow(),p=perFull(x.k,x.a,x.b);[x.d,x.a+'→'+x.b+'%',x.k,p.toFixed(1)+(i?`（${(p/base*100).toFixed(0)}%）`:'')].forEach(v=>w.insertCell().textContent=v);
+  const b=document.createElement('button');b.textContent='刪';b.setAttribute('aria-label','刪除 '+x.d);b.onclick=()=>{if(confirm('刪除 '+x.d+' 這筆記錄？')){r.splice(i,1);store.set(ck(),r);recs()}};w.insertCell().append(b)})}
+$('f').onsubmit=e=>{e.preventDefault();const x={d:$('fd').value,k:+$('fk').value,a:+$('fa').value,b:+$('fb').value};
+ if(x.b-x.a<20)return $('fm').textContent='充電後要比充電前多 20% 以上，換算才有參考價值。';
+ const r=store.get(ck(),[]);r.push(x);r.sort((p,q)=>p.d<q.d?-1:1);$('fm').textContent=store.set(ck(),r)?'已存。':'這個瀏覽器無法儲存，請先截圖。';store.set(ck()+'_d',{});recs()};
+for(const [b,f] of [['ua','fa'],['ub','fb']])$(b).onclick=()=>{if(S.soc==null)return $('fm').textContent='還沒讀到電量，請先連線。';if(io instanceof Sim)return $('fm').textContent='模擬資料不能填入。';$(f).value=S.soc.toFixed(1);save()};
+const save=()=>store.set(ck()+'_d',{fa:$('fa').value,fb:$('fb').value,fk:$('fk').value});$('f').oninput=save;
+async function out(name,text){if(APP)return Native.save(name,text);const f=new File([text],name,{type:'text/csv'});try{if(navigator.canShare?.({files:[f]}))return await navigator.share({files:[f]})}catch(e){if(e.name==='AbortError')return}
+ const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5e3)}
+$('rec').onclick=()=>{if(!io)return $('tm').textContent='請先連線。';recOn=!recOn;if(recOn)trip.length=0;$('rec').textContent=recOn?'停止記錄':'開始記錄行程';$('tm').textContent=recOn?'記錄中，請保持本頁在畫面上。':'已停止，共 '+trip.length+' 筆。'};
+$('exp').onclick=()=>trip.length?out(CARS[CAR].file+'_'+today()+'.csv','\ufeff時間,車速,實際電量,電壓,電流,馬達轉速,馬達扭力,12V,水溫,油溫,電池最高溫\n'+trip.map(r=>[new Date(r[0]).toLocaleTimeString('zh-TW',{hour12:false}),...r.slice(1).map(v=>v==null?'':+v.toFixed(2))].join(',')).join('\n')):$('tm').textContent='還沒有行程資料。';
+$('tp').onclick=async()=>{if(busy)return;if(!elm)return $('tm').textContent='請先連線。';$('tm').textContent='讀取胎壓…';delete miss.tire;try{await get('tid').catch(()=>{});await get('tire');$('tm').textContent=S.tire.every(v=>v==null||v<=0)?'胎壓電腦有回應，但還沒有數值。請開一小段路後再讀。':'胎壓（psi）：'+wheels().map(w=>w.n+' '+nf(w.p,1)).join('、')+(S.tid?'':'。車子沒有回報輪位，順序未必正確')}catch(e){$('tm').textContent='胎壓讀取失敗：'+e.message}};
+async function codes(e,say){const rows=[],bad=[];let ok=0;
+ for(const [name,h,cs] of CARS[CAR].units.map(u=>UNITS[u])){say('讀取 '+name+'…');let good=false;for(const c of cs){if(elm!==e)return null;try{for(const [k,s] of await e.dtc(h,c))rows.push([name,k,s]);good=true}catch{}}good?ok++:bad.push(name)}
+ if(elm!==e)return null;
+ return {rows,text:(ok?(rows.length?`讀到 ${rows.length} 個故障碼。`:'有回應的系統沒有故障碼。'):'所有系統都沒有回應，無法判斷有沒有故障碼。')+(bad.length&&ok?'沒有回應：'+bad.join('、')+'。':'')+(ok?'這裡不含煞車、安全氣囊等其他系統。':'')}}
+const fill=(T,rows)=>{T.innerHTML='';for(const r of rows){const w=T.insertRow();r.forEach(v=>w.insertCell().textContent=v)}};
+$('dt').onclick=async()=>{if(!elm)return $('tm').textContent='請先連線。';if(busy)return $('tm').textContent='正在全部讀取，請稍候。';const e=elm,sim=io instanceof Sim;$('dl').innerHTML='';$('dt').disabled=true;
+ const r=await codes(e,s=>$('tm').textContent=s);$('dt').disabled=false;if(!r)return $('tm').textContent='讀取中斷，請重新連線再讀。';
+ fill($('dl'),r.rows);$('tm').textContent=(sim?'【模擬】':'')+r.text};
+/* 全部讀取：逐條讀、換算、保留原始資料 */
+const hex=b=>b.map(n=>n.toString(16).padStart(2,'0')).join('').toUpperCase();
+function brief(R){const o=[],num=p=>R.filter(r=>r[1].startsWith(p)&&typeof r[5]==='number').map(r=>r[5]),d=a=>Math.max(...a)-Math.min(...a);
+ const c=num('電芯 '),h=num('電池溫度 '),p=num('胎壓 '),m=num('失火次數，全部'),v=num('12V 電壓');
+ if(c.length>1)o.push(`電芯最高和最低差 ${(d(c)*1000).toFixed(0)} mV`);if(h.length>1)o.push(`電池各點溫差 ${d(h).toFixed(1)} °C`);
+ if(v.length)o.push(`12V 電壓 ${Math.min(...v).toFixed(1)}～${Math.max(...v).toFixed(1)} V`);if(p.length>1)o.push(`四輪胎壓差 ${d(p).toFixed(1)} psi`);if(m.length)o.push(`失火次數 ${m[0]}`);return o}
+$('fa2').onclick=async()=>{const say=s=>$('am').textContent=s;if(!elm)return say('請先連線。');if(busy)return;
+ const e=elm,sim=io instanceof Sim,R=[],bad=[],A=TB[CAR];let quiet=0,dead=false;busy=true;full=null;for(const b of ['fa2','fc','fx','dt','tp'])$(b).disabled=true;$('al').innerHTML='';
+ try{for(let i=0;i<A.length&&elm===e;i++){const [g,h,d,ss]=A[i];say(`讀取中 ${i+1}／${A.length}（${g}）`);
+   try{const b=await e.all(h,d);quiet=0;S.ok=Date.now();ss.forEach(s=>{const v=val(b,s);R.push([g,s[0],fmt(v,s[3]),s[5],h+' '+d,v,hex(b)])})}
+   catch(x){bad.push([g,h+' '+d,ss[0][0],x.message]);if(!R.length&&++quiet>=8){dead=true;break}}}
+  if(elm!==e)return say('讀取中斷，請重新連線再讀。');
+  if(dead)return say('連續 8 條都沒有回應，已停止。請確認車子是 READY 狀態。');
+  const q=await codes(e,say);if(!q)return say('讀取中斷，請重新連線再讀。');
+  full={car:CARS[CAR].name,file:CARS[CAR].file,t:new Date().toLocaleString('zh-TW',{hour12:false}),sim,R,bad,q,note:brief(R)};
+  say(`${sim?'【模擬】':''}讀到 ${R.length} 個數值，${bad.length} 條沒讀到。${full.note.join('；')}。${q.text}`);
+  for(const g of [...new Set(R.map(r=>r[0]))]){const D=document.createElement('details'),s=document.createElement('summary'),tb=document.createElement('table'),L=R.filter(r=>r[0]===g);s.textContent=`${g}（${L.length}）`;fill(tb,L.map(r=>[r[1],r[2]+(r[3]?' '+r[3]:'')]));D.append(s,tb);$('al').append(D)}
+ }finally{busy=false;for(const b of ['fa2','dt','tp'])$(b).disabled=false;$('fc').disabled=$('fx').disabled=!full}};
+const report=()=>{const f=full,o=[(f.sim?'【模擬資料】':'')+f.car+' 全部讀取 '+f.t,'重點：'+f.note.join('；'),'故障碼：'+f.q.text,...f.q.rows.map(r=>r.join(' '))];let g='';
+ for(const r of f.R){if(r[0]!==g)o.push('','['+(g=r[0])+']');o.push(r[1]+'：'+r[2]+' '+r[3])}
+ const raw=new Map(f.R.map(r=>[r[4],r[6]]));o.push('','[原始資料]',...[...raw].map(([k,v])=>k+' = '+v),'','[沒讀到]',...f.bad.map(b=>b.slice(1).join(' ')));return o.join('\n')};
+$('fc').onclick=async()=>{try{await clip(report());$('am').textContent='已複製，可以貼到 LINE 回報。'}catch{$('am').textContent='無法自動複製，請改按「匯出全部 CSV」。'}};
+$('fx').onclick=()=>out((full.sim?'模擬_':'')+full.file+'_全部_'+today()+'.csv','\ufeff分類,項目,數值,單位,指令,原始資料\n'+full.R.map(r=>[r[0],'"'+r[1]+'"',r[2],r[3],r[4],r[6]].join(',')).concat(full.q.rows.map(r=>['故障碼',r[0],r[1],r[2],'',''].join(',')),full.bad.map(b=>['沒讀到','"'+b[2]+'"',b[3],'',b[1],''].join(','))).join('\n'));
+$('cp').onclick=async()=>{const t=lines.join('\n')||'（尚無資料）';try{await clip(t);$('tm').textContent='已複製，可以貼到 LINE 回報。'}catch{const r=document.createRange();r.selectNodeContents($('log'));const s=getSelection();s.removeAllRanges();s.addRange(r);$('tm').textContent='無法自動複製，已選取下方文字，請長按複製。'}};
+$('cr').onclick=()=>{if(!io)return $('cs').textContent='請先連線。';delete miss.cells;wantCells=true};
+$('inv').checked=inv;$('inv').onchange=e=>{store.set('inv',inv=e.target.checked);draw()};
+function pick(c){noAuto();Ble.last=null;if(io)stop('已換車，請重新連線。');CAR=CARS[c]?c:'prius';store.set('car',CAR);const C=CARS[CAR];
+ [...$('car').children].forEach(b=>b.setAttribute('aria-checked',b.dataset.c===CAR));$('cn').textContent=C.note;$('nh').hidden=CAR!=='rav4';$('hb').hidden=CAR==='rav4';$('hr').hidden=CAR!=='prius';
+ $('cs').textContent='連線後會讀取每顆電芯電壓，停車時看最準。';$('al').innerHTML=$('dl').innerHTML=$('tm').textContent=$('fm').textContent='';$('am').textContent='停車、READY 狀態下按「全部讀取」，約需半分鐘到一分鐘。';full=null;$('fc').disabled=$('fx').disabled=true;trip.length=0;recOn=false;$('rec').textContent='開始記錄行程';
+ const d=store.get(ck()+'_d',CAR==='prius'?store.get('draft',{}):{});for(const k of ['fa','fb','fk'])$(k).value=d[k]||'';recs();draw()}
+{for(const c in CARS)if(c!=='prius')delete CARS[c]; // 安卓 App 只給 Prius PHEV
+ $('car').style.display='none';document.querySelector('h1').textContent=document.title='Prius PHEV 儀表';$('rzn').remove();$('ap').remove();$('tl').remove()}
+for(const c in CARS){const b=document.createElement('button');b.textContent=CARS[c].name;b.dataset.c=c;b.setAttribute('role','radio');b.onclick=()=>{if(c!==CAR)pick(c)};$('car').append(b)}
+$('te').onclick=()=>{if(!tp)tp=store.get('tp_'+CAR,null);const s=tp&&tp.km<.3;tpEnd();if(s)$('tn').textContent='這趟不到 0.3 公里，沒有存下。';draw()};
+$('tx').onclick=()=>out(CARS[CAR].file+'_行程_'+today()+'.csv','\ufeff開始時間,分鐘,公里,純電公里,放出度數,回充度數,淨用電度數,汽油公升,開始電量%,結束電量%\n'+store.get('tl_'+CAR,[]).map(r=>[new Date(r.t).toLocaleString('zh-TW',{hour12:false}).replace(',',''),(r.ms/6e4).toFixed(0),r.km,r.ek,r.o,r.i,(r.o-r.i).toFixed(3),r.f??'',r.s0?.toFixed(1)??'',r.s1?.toFixed(1)??''].join(',')).join('\n'));
+$('ec').onclick=()=>{evLoad();evb={};evl=[];store.set('ev_'+CAR,evb);evq='';draw()};
+$('sb').onclick=()=>{sport=!sport;T={};cvKey='';draw()};$('gb').onclick=()=>gtSet(true);$('gy').onclick=()=>{const k=Object.keys(GS);gtSt=k[(k.indexOf(gtSt)+1)%3];store.set('gts',gtSt);gtGo()};$('gx').onclick=()=>gtSet(false);addEventListener('resize',()=>gtOn&&draw());document.addEventListener('fullscreenchange',()=>{if(!APP&&gtOn&&!document.fullscreenElement)gtSet(false)});$('lb').onclick=()=>{lampOn=!lampOn;db=[];dec=ep=null;draw()};$('sr').onclick=()=>{best={};T={};draw()};
+$('con').onclick=toggle;$('demo').onclick=()=>{noAuto();start(Sim)};
+$('kb').onclick=()=>{noAuto();if(io)stop('換接收器');Native.forget();knownUi();auto=true;start(Nat)};
+const show=i=>{tab=i;for(let k=0;k<6;k++)$('s'+k).hidden=k!==i;document.querySelectorAll('nav button').forEach(b=>b.setAttribute('aria-selected',+b.dataset.i===i));if(i===1)wantCells=true;if(i===4)$('log').textContent=lines.slice(-60).join('\n')||'（尚無資料）';draw()};
+[['即時',0],['行程',5],['電芯',1],['12V',2],['健康',3],['工具',4]].forEach(([n,i])=>{const b=document.createElement('button');b.dataset.i=i;b.textContent=n;b.role='tab';b.setAttribute('role','tab');b.onclick=()=>show(i);document.querySelector('nav').append(b)});
+$('fd').value=today();pick(store.get('car','prius'));show(0);
+if(APP){$('hi').hidden=true;$('ha').hidden=false;const d=Native.left();
+ $('tl').textContent=d>0?`試用版：安裝後可連車 7 天，剩 ${d} 天。`:'試用已到期，不能連車，仍可看模擬。';stat(d>0?`試用剩 ${d} 天。步驟在「工具」頁；沒接車可按「模擬」。`:'試用 7 天已到期，不能連車，仍可按「模擬」。',d<=0)}else if(!navigator.bluetooth)stat('這個瀏覽器不支援藍牙，只能看模擬。iPhone 請用 Bluefy 開啟。',1);
+if(APP){knownUi();if(!/^#demo/.test(location.hash)&&Native.left()>0&&Native.saved()){auto=true;start(Nat,true)}}
+if(/^#demo/.test(location.hash)){const m=location.hash.match(/-(\w+)$/);if(m&&CARS[m[1]])pick(m[1]);start(Sim);show(+location.hash.slice(5,6)||0)}
+</script></body></html>
