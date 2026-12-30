@@ -42,7 +42,7 @@ pre{background:var(--pl);border-radius:12px;padding:12px;font-size:13px;white-sp
 <header><h1>OBD 車輛儀表</h1><button id="demo">模擬</button><button id="con" class="p">連線</button></header>
 <div id="car" role="radiogroup" aria-label="選擇車輛"></div>
 <main>
-<p id="st" role="status">尚未連線。沒接車時可先按「模擬」。</p>
+<p id="st" role="status">尚未連線。步驟在「工具」頁；沒接車可按「模擬」。</p>
 <section id="s0">
  <svg id="cv" viewBox="0 8 360 492" role="img" aria-label="車輛立體線框圖，標示胎壓、電池、馬達與 12V"></svg>
  <p class="n" id="cn"></p>
@@ -58,7 +58,13 @@ pre{background:var(--pl);border-radius:12px;padding:12px;font-size:13px;white-sp
 <button type="button" id="ua">把目前電量填入「充電前」</button><button type="button" id="ub">把目前電量填入「充電後」</button><button class="p">存記錄</button></form>
 <p id="fm" role="alert"></p>
 <table id="ft"></table><p class="n">滿電換算含充電損耗，不是電池淨容量；同一支充電樁、相近氣溫才好比較。<span id="hr">參考：日本車主 12%→90% 充 10.9 度，換算 14.0 度。</span></p></div></section>
-<section id="s4" hidden><h2 style="margin-top:6px">工具</h2>
+<section id="s4" hidden><details open><summary>怎麼連線（iPhone）</summary><ol class="n" style="padding-left:22px">
+<li>從 App Store 安裝 Bluefy，用它開啟本頁。Safari、Chrome 不能連藍牙。</li>
+<li>接收器插進方向盤下方的 OBD 座，車子啟動到 READY。</li>
+<li>先在上方選對車款，再按右上角「連線」。</li>
+<li>Bluefy 要求藍牙權限時按允許，再從清單選接收器，名稱常見為 OBDII、OBDBLE、V-LINK、IOS-Vlink。</li>
+<li>狀態列出現「更新中」就是連上了。</li></ol>
+<p class="n">不用先到 iPhone「設定」裡配對。清單找不到時，關閉其他 OBD App、把接收器拔下重插再試。仍找不到，可能是接收器不支援 BLE 藍牙。連上但沒有數字，請確認車子是 READY。</p></details><h2 style="margin-top:6px">工具</h2>
 <label class="ck"><input type="checkbox" id="inv">充電、放電方向相反時勾選</label>
 <div class="r"><button id="fa2" class="p">全部讀取</button><button id="fc" disabled>複製給 Claude</button><button id="fx" disabled>匯出全部 CSV</button></div><p id="am" role="status">停車、READY 狀態下按「全部讀取」，約需半分鐘到一分鐘。</p><div id="al"></div><div class="r"><button id="rec">開始記錄行程</button><button id="exp">匯出行程 CSV</button><button id="tp">讀胎壓</button><button id="dt">讀故障碼</button><button id="cp">複製診斷紀錄</button></div>
 <p id="tm" role="status"></p><table id="dl"></table><h2>診斷紀錄</h2><pre id="log">（尚無資料）</pre>
