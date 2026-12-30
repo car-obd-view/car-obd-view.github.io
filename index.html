@@ -126,13 +126,18 @@ function join(txt,hdr){
   if(p.length<len)throw Error('封包不完整');p=p.slice(0,len)}
  if(!p){if(neg!=null)throw Error('車輛拒絕 '+neg.toString(16));throw Error(/NO DATA/i.test(txt)?'車輛沒有回應':/UNABLE|CAN ERROR|BUS/i.test(txt)?'無法和車輛通訊':/FULL/i.test(txt)?'接收器緩衝不足':'回應無法辨識')}
  return p}
+// 標頭關掉時的多段格式（總長、0:、1:…）改寫成有標頭的樣子，交給 join 統一檢查順序與長度
+function unH0(txt,h){const L=txt.toUpperCase().split(/[\r\n]+/).map(l=>l.replace(/\s/g,'')),R=RX(h),len=L.find(l=>/^[0-9A-F]{3}$/.test(l)),o=[];
+ for(const l of L){const q=l.match(/^([0-9A-F]):([0-9A-F]+)$/);if(q&&len)o.push(o.length?R+'2'+q[1]+q[2]:R+'1'+len+q[2]);
+  else if(/^(62|7F)[0-9A-F]+$/.test(l)&&l.length%2===0&&l.length<=14)o.push(R+(l.length/2).toString(16).padStart(2,'0')+l)}
+ return o.length?o.join('\r')+(/FULL/.test(txt.toUpperCase())?'\rBUFFER FULL':''):txt}
 function parseCmd(txt,hdr,c){if(c.startsWith('22'))return parse(txt,hdr,c.slice(2),1);
  const p=join(txt,hdr);if(p[0]!==0x61||p[1]!==parseInt(c.slice(2),16)||p.length<3)throw Error('回應不符');return p.slice(2)}
 function parse(txt,hdr,did,min){let p=join(txt,hdr);
  if(p[0]!==0x62||p[1]!==parseInt(did.slice(0,2),16)||p[2]!==parseInt(did.slice(2),16))throw Error('回應不符');
  p=p.slice(3);if(p.length<min)throw Error('資料太短');return p}
 // 只允許連線設定與讀取指令
-const OKCMD=/^(AT(Z|I|E0|L0|S0|H1|SP6|AT1|ST[0-9A-F]{2}|AL|CEA(2A)?|SH7[0-9A-F]{2}|CRA7[0-9A-F]{2}|FCSH7[0-9A-F]{2}|FCSD[0-9A-F]{6,8}|FCSM[01]|CAF[01]|CFC[01])|(?=[0-9A-F]{16}$)(2A)?(0322[0-9A-F]{4}0+|30040+)|22[0-9A-F]{4}|21[0-9A-F]{2}|0[37A]|19020D)$/;
+const OKCMD=/^(AT(Z|D|I|E0|L0|S0|H[01]|SP6|AT1|ST[0-9A-F]{2}|SH7[0-9A-F]{2}|CRA7[0-9A-F]{2}|FCSH7[0-9A-F]{2}|FCSD[0-9A-F]{6}|FCSM[01]|CAF[01]|CFC[01])|(?=[0-9A-F]{16}$)(2A)?(0322[0-9A-F]{4}0+|300[04]0+)|22[0-9A-F]{4}|21[0-9A-F]{2}|0[37A]|19020D)$/;
 // 故障碼：標準 OBD（03 已確認、07 待確認、0A 永久）與 UDS 19 02（只讀）
 const code=(a,b)=>'PCBU'[a>>6]+((a>>4)&3)+(a&15).toString(16).toUpperCase()+b.toString(16).padStart(2,'0').toUpperCase();
 function dtcs(p,cmd){const o=[];
@@ -141,7 +146,7 @@ function dtcs(p,cmd){const o=[];
  for(let i=2,n=p[1];n>0&&i+1<p.length;i+=2,n--)if(p[i]||p[i+1])o.push([code(p[i],p[i+1]),{'03':'已確認','07':'待確認','0A':'永久紀錄'}[cmd]]);return o}
 const UNITS={e:['引擎（標準）','7E0',['03','07','0A']],'700':['引擎','700',['19020D']],'7D2':['油電／電動系統','7D2',['19020D']],'747':['大電池','747',['19020D']],'745':['充電','745',['19020D']]};
 class Elm{
- constructor(io,log){this.io=io;this.log=log;this.buf='';this.hdr='';this.chain=Promise.resolve();
+ constructor(io,log){this.io=io;this.log=log;this.buf='';this.hdr='';this.kn={};this.chain=Promise.resolve();
   io.onData=s=>{this.buf+=s;if(this.buf.includes('>')&&this.done){const t=this.buf.split('>')[0];this.buf='';this.done(t)}}}
  raw(c,ms=2500){if(!OKCMD.test(c))return Promise.reject(Error('不允許的指令 '+c));
   const run=async()=>{this.buf='';const t=await new Promise((ok,no)=>{
@@ -150,32 +155,55 @@ class Elm{
     Promise.resolve(this.io.write(c+'\r')).catch(e=>{clearTimeout(k);this.done=null;no(e)})});
    this.log(c,t);return t};
   const p=this.chain.then(run);this.chain=p.catch(e=>{this.log(c,'！'+e.message)});return p}
- async init(){try{await this.raw('ATZ',5000)}catch{await this.raw('ATI',4000)}
-  for(const c of ['ATE0','ATL0','ATS0','ATH1','ATSP6','ATAT1'])await this.raw(c);
-  try{await this.raw('ATAL')}catch{}}
+ async init(rst='ATZ'){this.kn={};this.hdr='';
+  try{try{await this.raw(rst,5000)}catch{await this.raw('ATI',4000)}
+   for(const c of ['ATE0','ATL0','ATS0','ATSP6'])if(!/OK/.test(await this.raw(c)))await this.raw(c);
+   for(const [k,c] of [['h','ATH1'],['caf','ATCAF1'],['at','ATAT1'],['st','ATST32']])await this.set(k,c)}finally{}}
+ // 設定只在有變動時送出；沒回 OK 就再送一次，仍不行就當作不支援
+ async set(k,c){if(this.kn[k]===c)return true;delete this.kn[k];
+  for(let i=0;i<2;i++)if(/OK/.test(await this.raw(c))){this.kn[k]=c;return true}
+  return false}
+ // 送讀取指令；接收器若自己重開（電壓不穩、不認得指令），重新設定後回報錯誤，下一輪再讀
+ async ask(c,ms){const t=await this.raw(c,ms);
+  if(/ELM327|LV ?RESET/i.test(t)){await this.init('ATD');throw Error('接收器自己重開了')}
+  if(/\?/.test(t)){this.kn={};this.hdr=''}
+  return t}
+ async aim(h){await this.set('sh','ATSH'+h);await this.set('ra','ATCRA'+RX(h))}
  async sel(h){if(this.hdr===h)return;this.hdr='';
-  if(this.dirty){for(const c of ['ATCAF1','ATCFC1','ATCEA','ATFCSM0'])await this.raw(c);this.dirty=false}
-  await this.raw('ATSH'+h);await this.raw('ATCRA'+RX(h));
-  if(h==='750')this.dirty=true;if(h==='750')for(const c of ['ATCEA2A','ATFCSH750','ATFCSD2A300000','ATFCSM1'])await this.raw(c);
-  this.hdr=h}
+  await this.set('caf','ATCAF1');await this.set('h','ATH1');
+  if(this.kn.cfc==='ATCFC0')await this.set('cfc','ATCFC1');
+  if(this.kn.fm==='ATFCSM1')await this.set('fm','ATFCSM0');
+  await this.aim(h);this.hdr=h}
+ // 胎壓：自己組封包（開頭 2A 是胎壓電腦的位址），收到第一段後請它把其餘的送來
+ async ext(did){this.hdr='';await this.set('caf','ATCAF0');await this.set('h','ATH0');await this.aim('750');
+  const fix=s=>s.toUpperCase().split(/[\r\n]+/).map(l=>l.replace(/\s/g,'')).filter(l=>/^2A[0-9A-F]{4,14}$/.test(l)).map(l=>'758'+l).join('\r');
+  const a=await this.ask('2A0322'+did+'000000',2500);let f=fix(a);
+  if(f.includes('7582A1'))f+='\r'+fix(await this.ask('2A30000000000000',2500));
+  return f||a}
+ // 大電池單顆電壓：關掉標頭減少資料量，並明確要求一次送完
+ async long(h,did,ms){this.hdr='';await this.set('caf','ATCAF1');await this.set('h','ATH0');
+  if(this.kn.cfc==='ATCFC0')await this.set('cfc','ATCFC1');await this.aim(h);
+  await this.set('fh','ATFCSH'+h);await this.set('fd','ATFCSD300000');await this.set('fm','ATFCSM1');
+  return this.ask('22'+did,ms)}
  // 備用讀法：自己組封包、每次只收 4 段，給緩衝小或不支援擴充位址的接收器用（仍是 22 讀取）
  async man(h,did){const p=h==='750'?'2A':'',pad=s=>(p+s).padEnd(16,'0'),n=s=>s.toUpperCase().split(/[\r\n]+/).map(l=>l.replace(/\s/g,'')).filter(l=>l.startsWith(RX(h))).map(l=>l.slice(3+p.length));
-  await this.sel(h);this.dirty=true;
-  try{if(p)await this.raw('ATCEA');
-   if(!/OK/.test(await this.raw('ATCAF0')))throw Error('接收器不支援備用讀法');await this.raw('ATCFC0');
-   let t=await this.raw(pad('0322'+did),4000);const ff=n(t).find(l=>l[0]==='1');
-   if(ff){const len=parseInt(ff.slice(1,4),16),need=Math.ceil((len-(p?5:6))/(p?6:7));let got=0;
-    for(let i=0;i<20&&got<need;i++){const x=await this.raw(pad('3004'),4000),g=n(x).filter(l=>l[0]==='2').length;if(!g)break;got+=g;t+='\r'+x}}
-   return t}finally{this.hdr=''}}
+  await this.sel(h);this.hdr='';
+  if(!await this.set('caf','ATCAF0'))throw Error('接收器不支援備用讀法');await this.set('cfc','ATCFC0');
+  let t=await this.ask(pad('0322'+did),4000);const ff=n(t).find(l=>l[0]==='1');
+  if(ff){const len=parseInt(ff.slice(1,4),16),need=Math.ceil((len-(p?5:6))/(p?6:7));let got=n(t).filter(l=>l[0]==='2').length;
+   for(let i=0;i<20&&got<need;i++){const x=await this.ask(pad('3004'),4000),g=n(x).filter(l=>l[0]==='2').length;if(!g)break;got+=g;t+='\r'+x}}
+  return t}
  async rd(h,did,ms,min){const key=h+did,m=this.m||(this.m={}),slow=async()=>{const b=parse(await this.man(h,did),h,did,min);m[key]=1;return b};
-  if(m[key])return slow();
-  await this.sel(h);
-  try{return parse(await this.raw('22'+did,ms),h,did,min)}
-  catch(e){if(/拒絕/.test(e.message)||!(h==='750'||did==='182E'||/封包|緩衝/.test(e.message)))throw e;
+  if(m[key])try{return await slow()}catch(e){delete m[key];throw e}
+  try{
+   if(h==='750')return parse(await this.ext(did),h,did,min);
+   if(did==='182E')return parse(unH0(await this.long(h,did,ms),h),h,did,min);
+   await this.sel(h);return parse(await this.ask('22'+did,ms),h,did,min)}
+  catch(e){if(/拒絕|重開/.test(e.message)||!(h==='750'||did==='182E'||/封包|緩衝/.test(e.message)))throw e;
    try{return await slow()}catch(x){throw Error(e.message+'；備用讀法：'+x.message)}}}
  read(k){const p=(this.q||Promise.resolve()).then(()=>this.one(k));this.q=p.catch(()=>{});return p}
- all(h,d){const p=(this.q||Promise.resolve()).then(async()=>{if(d.startsWith('22'))return this.rd(h,d.slice(2),d==='22182E'?7000:3000,1);await this.sel(h);return parseCmd(await this.raw(d,3000),h,d)});this.q=p.catch(()=>{});return p}
- dtc(h,c){const p=(this.q||Promise.resolve()).then(async()=>{await this.sel(h);return dtcs(join(await this.raw(c,4000),h),c)});this.q=p.catch(()=>{});return p}
+ all(h,d){const p=(this.q||Promise.resolve()).then(async()=>{if(d.startsWith('22'))return this.rd(h,d.slice(2),d==='22182E'?7000:3000,1);await this.sel(h);return parseCmd(await this.ask(d,3000),h,d)});this.q=p.catch(()=>{});return p}
+ dtc(h,c){const p=(this.q||Promise.resolve()).then(async()=>{await this.sel(h);return dtcs(join(await this.ask(c,4000),h),c)});this.q=p.catch(()=>{});return p}
  async one(k){const [h,did,min,f]=D[k];return f(await this.rd(h,did,k==='cells'?7000:2500,min))}}
 // 全部讀取用的對照表：車 → [分類,位址,指令,[[名稱,起始位元,位元數,倍率,加值,單位,選項]]]
 const TB={
@@ -442,7 +470,16 @@ class Sim{
  constructor(){this.t0=Date.now();this.h='';this.soc=71}
  async open(){return '模擬資料'}close(){}
  write(c){c=c.trim();setTimeout(()=>this.onData(this.ans(c)+'\r\r>'),c.startsWith('AT')?4:28)}
- ans(c){if(c.startsWith('ATSH')){this.h=c.slice(4);return 'OK'}if(c.startsWith('AT'))return c==='ATZ'?'ELM327 v1.5':'OK';
+ // 外層：模仿接收器的標頭開關與手動封包
+ ans(c){if(/^ATH[01]$/.test(c))this.H=+c[3];if(/^ATCAF[01]$/.test(c))this.raw=c[5]==='0';if(/^AT[ZD]$/.test(c)){this.H=0;this.raw=false}
+  if(c.startsWith('AT'))return this.car(c);
+  let L;if(this.raw){const m=c.match(/^(?:2A)?(03(22....)|30)/);if(!m)return 'NO DATA';
+   if(m[2]){L=this.car(m[2]).split('\r');this.pend=L.slice(1);L=L.slice(0,1)}else{L=this.pend||[];this.pend=null;if(!L.length)return 'NO DATA'}}
+  else L=this.car(c).split('\r');
+  if(this.H||L[0]==='NO DATA')return L.join('\r');
+  L=L.map(l=>l.slice(3));if(this.raw)return L.join('\r');
+  return L.length<2?L[0].slice(2):[L[0].slice(1,4),...L.map((l,i)=>(i&15).toString(16).toUpperCase()+':'+l.slice(i?2:4))].join('\r')}
+ car(c){if(c.startsWith('ATSH')){this.h=c.slice(4);return 'OK'}if(c.startsWith('AT'))return c==='ATZ'?'ELM327 v1.5':'OK';
   if(CAR==='rz'&&/^7(D2|4[57])$/.test(this.h))return 'NO DATA';
   const t=(Date.now()-this.t0)/1000,ph=t%18,sv=ph<3?0:ph<11?(ph-3)*13.75:ph<13?110:Math.max(0,110-(ph-13)*27.5),w=sport?(ph<3?0:ph<11?1:ph<13?.1:ph<17?-1:0):Math.sin(t/4),a=w>0?w*150+3:w*85,w2=v=>[(v>>8)&255,v&255],did=c.slice(2);
   this.soc=71-(t/60)%50;
