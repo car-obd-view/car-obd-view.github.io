@@ -72,6 +72,7 @@ pre{background:var(--pl);border-radius:12px;padding:12px;font-size:13px;white-sp
 <li>允許「附近的裝置」權限；安卓 11 以前要允許位置權限並開啟定位，否則搜尋不到。</li>
 <li>從清單選接收器，名稱常見為 OBDII、V-LINK。跳出配對時輸入 1234 或 0000。</li>
 <li>狀態列出現「更新中」就是連上了。</li></ol>
+<p class="n" id="kd"></p><div class="r"><button id="kb">換接收器</button></div>
 <p class="n">連不上時，先關閉其他 OBD App，把接收器拔下重插再試。還是不行，請按「複製診斷紀錄」回報，並附上手機型號、安卓版本和接收器名稱。</p></details>
 <p class="n" id="ap" hidden></p><details open id="hi"><summary>怎麼連線（iPhone）</summary><ol class="n" style="padding-left:22px">
 <li>從 App Store 安裝 Bluefy，用它開啟本頁。Safari、Chrome 不能連藍牙。</li>
@@ -445,9 +446,9 @@ const stat=(t,bad)=>{$('st').textContent=t;$('st').className=bad?'bad':''};
 const log=(c,t)=>{lines.push(c+' → '+t.replace(/[\r\n]+/g,' ').trim().slice(0,420));if(lines.length>250)lines.shift();if(tab===4)$('log').textContent=lines.slice(-60).join('\n')};
 /* 藍牙 */
 class Ble{
- async open(lost){
+ async open(lost,re){
   const U=[0x18f0,0xfff0,'e7810a71-73ae-499d-8c15-faa9aef0c3f2',0xffe0,0xfee0,0xae30,0xae00,0xffe5,'49535343-fe7d-4ae5-8fa9-9fafd205e455','6e400001-b5a3-f393-e0a9-e50e24dcca9e'];
-  this.d=await navigator.bluetooth.requestDevice({acceptAllDevices:true,optionalServices:U});
+  this.d=re&&Ble.last||await navigator.bluetooth.requestDevice({acceptAllDevices:true,optionalServices:U});
   this.d.addEventListener('gattserverdisconnected',lost);
   const s=await this.d.gatt.connect(),P=[];this.found=[];
   for(const u of U){let cs;try{cs=await(await s.getPrimaryService(u)).getCharacteristics()}catch{continue}
@@ -460,7 +461,7 @@ class Ble{
   for(const [rx,tx] of P){let got='';const h=e=>{const x=dec.decode(e.target.value).replace(/\0/g,'');got+=x;if(this.live)this.onData(x)};
    try{rx.addEventListener('characteristicvaluechanged',h);await rx.startNotifications();this.tx=tx;await this.write('ATI\r');
     for(let i=0;i<20&&!got.includes('>');i++)await new Promise(r=>setTimeout(r,100))}catch{}
-   if(got.includes('>')){this.live=true;return this.d.name||'接收器'}
+   if(got.includes('>')){this.live=true;Ble.last=this.d;return this.d.name||'接收器'}
    rx.removeEventListener('characteristicvaluechanged',h);try{await rx.stopNotifications()}catch{}}
   throw Error('接收器沒有回話，請拔插一次再連線')}
  async write(s){const b=new TextEncoder().encode(s);for(let i=0;i<b.length;i+=20){const c=b.slice(i,i+20),t=this.tx;
@@ -468,7 +469,7 @@ class Ble{
  close(){try{this.d.gatt.disconnect()}catch{}}}
 /* 安卓 App：用原生藍牙（傳統藍牙與 BLE） */
 class Nat{
- open(lost){return new Promise((ok,no)=>{window.__nat=(k,v)=>{if(k==='ok'){this.live=true;ok(v)}else if(k==='err'){const e=Error(v);if(v==='CANCEL')e.name='NotFoundError';no(e)}else if(k==='data'){if(this.live)this.onData(v)}else if(k==='lost'&&this.live){this.live=false;lost()}};Native.open()})}
+ open(lost,re){return new Promise((ok,no)=>{window.__nat=(k,v)=>{if(k==='ok'){this.live=true;ok(v)}else if(k==='err'){const e=Error(v);if(v==='CANCEL')e.name='NotFoundError';no(e)}else if(k==='data'){if(this.live)this.onData(v)}else if(k==='lost'&&this.live){this.live=false;lost()}};if(Native.saved())Native.reopen(!!re);else Native.open()})}
  async write(s){Native.write(s)}
  close(){this.live=false;Native.close()}}
 const APP=!!window.Native,clip=async s=>APP?Native.copy(s):navigator.clipboard.writeText(s);
@@ -541,18 +542,30 @@ async function loop(id,name){const FAST=CARS[CAR].fast,SLOW=CARS[CAR].slow;let i
   if(Date.now()-tAt>20000&&!busy&&!(sport&&S.spd>0)){tAt=Date.now();for(const k of ['tid','tire','tt']){if(id!==run)return;try{await get(k)}catch{}}}
   {const n=Date.now();evAdd(n,simT);tpAdd(n);capAdd(n)}
   if(recOn)trip.push([Date.now(),S.spd,S.soc,S.v,S.a,S.rpm,S.tq,S.v12,S.cool,S.oil,S.tmax]);
-  if(Date.now()-Math.max(S.ok||0,t0)>18e4)return stop('車輛 3 分鐘沒有回應，已自動中斷，避免耗 12V 電瓶。',1);
+  if(Date.now()-Math.max(S.ok||0,t0)>18e4)return stop('車輛 3 分鐘沒有回應，已自動中斷，避免耗 12V 電瓶。'+(APP&&auto?'重新打開 App 會自動再連。':''),1);
   if(!S.ok||Date.now()-S.ok>8000)stat('已接上接收器，但車輛沒有回應。請確認車子是 READY 狀態。',1);else stat(name+'｜更新中'+(recOn?'｜記錄 '+trip.length+' 筆':''));
   draw();await new Promise(r=>setTimeout(r,15))}}
 function stop(msg,bad){run++;if(io&&!(io instanceof Sim))store.set('ev_'+(evLoad(),CAR),evb);else evc=null;evl=[];tpStop();hbq='';simH={};rr=[];const o=io;io=null;elm=null;o&&o.close();for(const k in S)delete S[k];$('con').textContent='連線';$('demo').disabled=false;stat(msg,bad);try{wake&&wake.release()}catch{}wake=null;draw()}
-async function start(I){if(io)return stop('已中斷。資料已停止更新。');
+/* 自動重連：斷線後 3、5、10、15、30 秒…再試，約 10 分鐘後暫停；按「中斷」就不再試 */
+let auto=false,rt=0,rn=0;
+const known=()=>APP?Native.saved():Ble.last?.name||(Ble.last?'接收器':'');
+function noAuto(){auto=false;clearTimeout(rt);rt=0;rn=0}
+function again(msg){if(!auto||io||rt||!known())return;
+ if(rn>=20){rn=0;return stat(msg+' 已試約 10 分鐘，先暫停。請按「連線」再試。',1)}
+ const s=[3,5,10,15][rn]||30;rn++;if(APP)Native.hold(rn<9);$('con').textContent='中斷';stat(msg+` ${s} 秒後自動重連（第 ${rn} 次）。`,1);
+ rt=setTimeout(()=>{rt=0;if(auto&&!io)start(APP?Nat:Ble,true)},s*1000)}
+function toggle(){if(io||rt){const r=io instanceof Sim;noAuto();return stop(r?'已中斷。資料已停止更新。':'已中斷，不會自動重連。要再連請按「連線」。')}
+ noAuto();auto=true;start(APP?Nat:Ble)}
+window.__fg=()=>{if(APP&&auto&&!io){clearTimeout(rt);rt=0;rn=0;start(Nat,true)}}; // 回到 App 時馬上再連
+async function start(I,re){if(io)return;
  if(I===Ble&&!navigator.bluetooth)return stat('這個瀏覽器不支援藍牙。iPhone 請用 Bluefy 開啟本頁。',1);
- const me=io=new I,id=++run;for(const k in miss)delete miss[k];hist.length=0;$('con').textContent='中斷';$('demo').disabled=true;stat('連線中…');
- try{const n=await me.open(()=>{if(io===me)stop('藍牙已斷線，請重新連線。',1)});if(io!==me)return me.close();
+ const me=io=new I,id=++run;for(const k in miss)delete miss[k];hist.length=0;$('con').textContent='中斷';$('demo').disabled=true;stat(re?`自動連線中：${known()}…`:'連線中…');
+ try{const n=await me.open(()=>{if(io===me){stop('藍牙已斷線。',1);again('藍牙已斷線。')}},re);if(io!==me)return me.close();
   elm=new Elm(me,log);stat('設定接收器…');await elm.init();if(io!==me)return;
   try{navigator.bluetooth?.setScreenDimEnabled?.(true)}catch{}try{navigator.wakeLock?.request('screen').then(w=>{if(io===me)wake=w;else w.release()},()=>{})}catch{}
-  wantCells=true;tpInit(me instanceof Sim);hbq='';loop(id,n)}
- catch(e){if(io===me)stop(e.name==='NotFoundError'?'沒有選擇接收器。':'連線失敗：'+e.message,1)}}
+  rn=0;knownUi();wantCells=true;tpInit(me instanceof Sim);hbq='';loop(id,n)}
+ catch(e){if(io!==me)return;const no=e.name==='NotFoundError',m=no?'沒有選擇接收器。':'連線失敗：'+e.message+'。';stop(m,1);if(no||/試用|權限|允許|沒有藍牙/.test(m))noAuto();else again(m)}}
+function knownUi(){if(APP){const n=Native.saved();$('kd').textContent=n?'已記住：'+n+'。打開 App 會自動連線，斷線也會自動重連。':'還沒記住接收器，連上一次就會記住。';$('kb').disabled=!n}}
 /* 畫面 */
 const tile=a=>a.map(([n,v,u])=>`<div><span>${n}</span><b>${v}</b><small>${u}</small></div>`).join('');
 /* 行程：連線後自動累積；距離＝車速積分，電＝電壓×電流積分，油＝油箱讀數前後差 */
@@ -787,7 +800,7 @@ $('fx').onclick=()=>out((full.sim?'模擬_':'')+full.file+'_全部_'+today()+'.c
 $('cp').onclick=async()=>{const t=lines.join('\n')||'（尚無資料）';try{await clip(t);$('tm').textContent='已複製，可以貼給 Claude 看。'}catch{const r=document.createRange();r.selectNodeContents($('log'));const s=getSelection();s.removeAllRanges();s.addRange(r);$('tm').textContent='無法自動複製，已選取下方文字，請長按複製。'}};
 $('cr').onclick=()=>{if(!io)return $('cs').textContent='請先連線。';delete miss.cells;wantCells=true};
 $('inv').checked=inv;$('inv').onchange=e=>{store.set('inv',inv=e.target.checked);draw()};
-function pick(c){if(io)stop('已換車，請重新連線。');CAR=CARS[c]?c:'prius';store.set('car',CAR);const C=CARS[CAR];
+function pick(c){noAuto();Ble.last=null;if(io)stop('已換車，請重新連線。');CAR=CARS[c]?c:'prius';store.set('car',CAR);const C=CARS[CAR];
  [...$('car').children].forEach(b=>b.setAttribute('aria-checked',b.dataset.c===CAR));$('cn').textContent=C.note;$('nh').hidden=CAR!=='rav4';$('hb').hidden=CAR==='rav4';$('hr').hidden=CAR!=='prius';
  $('cs').textContent='連線後會讀取每顆電芯電壓，停車時看最準。';$('al').innerHTML=$('dl').innerHTML=$('tm').textContent=$('fm').textContent='';$('am').textContent='停車、READY 狀態下按「全部讀取」，約需半分鐘到一分鐘。';full=null;$('fc').disabled=$('fx').disabled=true;trip.length=0;recOn=false;$('rec').textContent='開始記錄行程';
  const d=store.get(ck()+'_d',CAR==='prius'?store.get('draft',{}):{});for(const k of ['fa','fb','fk'])$(k).value=d[k]||'';recs();draw()}
@@ -798,10 +811,12 @@ $('te').onclick=()=>{if(!tp)tp=store.get('tp_'+CAR,null);const s=tp&&tp.km<.3;tp
 $('tx').onclick=()=>out(CARS[CAR].file+'_行程_'+today()+'.csv','\ufeff開始時間,分鐘,公里,純電公里,放出度數,回充度數,淨用電度數,汽油公升,開始電量%,結束電量%\n'+store.get('tl_'+CAR,[]).map(r=>[new Date(r.t).toLocaleString('zh-TW',{hour12:false}).replace(',',''),(r.ms/6e4).toFixed(0),r.km,r.ek,r.o,r.i,(r.o-r.i).toFixed(3),r.f??'',r.s0?.toFixed(1)??'',r.s1?.toFixed(1)??''].join(',')).join('\n'));
 $('ec').onclick=()=>{evLoad();evb={};evl=[];store.set('ev_'+CAR,evb);evq='';draw()};
 $('sb').onclick=()=>{sport=!sport;T={};cvKey='';draw()};$('sr').onclick=()=>{best={};T={};draw()};
-$('con').onclick=()=>start(APP?Nat:Ble);$('demo').onclick=()=>start(Sim);
+$('con').onclick=toggle;$('demo').onclick=()=>{noAuto();start(Sim)};
+$('kb').onclick=()=>{noAuto();if(io)stop('換接收器');Native.forget();knownUi();auto=true;start(Nat)};
 const show=i=>{tab=i;for(let k=0;k<6;k++)$('s'+k).hidden=k!==i;document.querySelectorAll('nav button').forEach(b=>b.setAttribute('aria-selected',+b.dataset.i===i));if(i===1)wantCells=true;if(i===4)$('log').textContent=lines.slice(-60).join('\n')||'（尚無資料）';draw()};
 [['即時',0],['行程',5],['電芯',1],['12V',2],['健康',3],['工具',4]].forEach(([n,i])=>{const b=document.createElement('button');b.dataset.i=i;b.textContent=n;b.role='tab';b.setAttribute('role','tab');b.onclick=()=>show(i);document.querySelector('nav').append(b)});
 $('fd').value=today();pick(store.get('car','prius'));show(0);
 if(APP){$('hi').hidden=true;$('ha').hidden=false}else if(!navigator.bluetooth)stat('這個瀏覽器不支援藍牙，只能看模擬。iPhone 請用 Bluefy 開啟。',1);
+if(APP){knownUi();if(!/^#demo/.test(location.hash)&&Native.left()>0&&Native.saved()){auto=true;start(Nat,true)}}
 if(/^#demo/.test(location.hash)){const m=location.hash.match(/-(\w+)$/);if(m&&CARS[m[1]])pick(m[1]);start(Sim);show(+location.hash.slice(5,6)||0)}
 </script></body></html>
