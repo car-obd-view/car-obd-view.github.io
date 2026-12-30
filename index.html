@@ -47,7 +47,7 @@ pre{background:var(--pl);border-radius:12px;padding:12px;font-size:13px;white-sp
  <svg id="cv" viewBox="0 8 360 492" role="img" aria-label="車輛立體線框圖，標示胎壓、電池、馬達與 12V"></svg>
  <p class="n" id="cn"></p>
  <button id="sb" aria-pressed="false">Sport+ 性能模式</button>
-<div id="sx" hidden><div class="g" id="gs"></div><p class="n">完全停下後起步，會自動計時，不用按。只測量、不會增加馬力，也不會改車輛設定。RZ 目前讀不到車速，無法計時。請在封閉場地測試，手機固定好或由乘客看。</p><button id="sr">清除成績</button></div>
+<div id="sx" hidden><div class="g" id="gs"></div><p class="n">完全停下後起步，會自動計時，不用按。只測量、不會增加馬力，也不會改車輛設定。<span id="rzn">RZ 目前讀不到車速，無法計時。</span>請在封閉場地測試，手機固定好或由乘客看。</p><button id="sr">清除成績</button></div>
 <div class="g" id="g0"></div>
 </section>
 <section id="s1" hidden><p id="cs">連線後會讀取每顆電芯電壓，停車時看最準。</p><div class="r"><button id="cr">重新讀取</button></div><div id="cb"></div>
@@ -60,7 +60,14 @@ pre{background:var(--pl);border-radius:12px;padding:12px;font-size:13px;white-sp
 <button type="button" id="ua">把目前電量填入「充電前」</button><button type="button" id="ub">把目前電量填入「充電後」</button><button class="p">存記錄</button></form>
 <p id="fm" role="alert"></p>
 <table id="ft"></table><p class="n">滿電換算含充電損耗，不是電池淨容量；同一支充電樁、相近氣溫才好比較。<span id="hr">參考：日本車主 12%→90% 充 10.9 度，換算 14.0 度。</span></p></div></section>
-<section id="s4" hidden><details open><summary>怎麼連線（iPhone）</summary><ol class="n" style="padding-left:22px">
+<section id="s4" hidden><details open id="ha" hidden><summary>怎麼連線（安卓）</summary><ol class="n" style="padding-left:22px">
+<li>接收器插進方向盤下方的 OBD 座，車子啟動到 READY。</li>
+<li>按右上角「連線」。</li>
+<li>允許「附近的裝置」權限；安卓 11 以前要允許位置權限並開啟定位，否則搜尋不到。</li>
+<li>從清單選接收器，名稱常見為 OBDII、V-LINK。跳出配對時輸入 1234 或 0000。</li>
+<li>狀態列出現「更新中」就是連上了。</li></ol>
+<p class="n">連不上時，先關閉其他 OBD App，把接收器拔下重插再試。還是不行，請按「複製診斷紀錄」回報，並附上手機型號、安卓版本和接收器名稱。</p></details>
+<p class="n" id="ap" hidden></p><details open id="hi"><summary>怎麼連線（iPhone）</summary><ol class="n" style="padding-left:22px">
 <li>從 App Store 安裝 Bluefy，用它開啟本頁。Safari、Chrome 不能連藍牙。</li>
 <li>接收器插進方向盤下方的 OBD 座，車子啟動到 READY。</li>
 <li>先在上方選對車款，再按右上角「連線」。</li>
@@ -125,7 +132,7 @@ function parse(txt,hdr,did,min){let p=join(txt,hdr);
  if(p[0]!==0x62||p[1]!==parseInt(did.slice(0,2),16)||p[2]!==parseInt(did.slice(2),16))throw Error('回應不符');
  p=p.slice(3);if(p.length<min)throw Error('資料太短');return p}
 // 只允許連線設定與讀取指令
-const OKCMD=/^(AT(Z|I|E0|L0|S0|H1|SP6|AT1|ST[0-9A-F]{2}|AL|CEA(2A)?|SH7[0-9A-F]{2}|CRA7[0-9A-F]{2}|FCSH7[0-9A-F]{2}|FCSD[0-9A-F]{6,8}|FCSM[01])|22[0-9A-F]{4}|21[0-9A-F]{2}|0[37A]|19020D)$/;
+const OKCMD=/^(AT(Z|I|E0|L0|S0|H1|SP6|AT1|ST[0-9A-F]{2}|AL|CEA(2A)?|SH7[0-9A-F]{2}|CRA7[0-9A-F]{2}|FCSH7[0-9A-F]{2}|FCSD[0-9A-F]{6,8}|FCSM[01]|CAF[01]|CFC[01])|(?=[0-9A-F]{16}$)(2A)?(0322[0-9A-F]{4}0+|30040+)|22[0-9A-F]{4}|21[0-9A-F]{2}|0[37A]|19020D)$/;
 // 故障碼：標準 OBD（03 已確認、07 待確認、0A 永久）與 UDS 19 02（只讀）
 const code=(a,b)=>'PCBU'[a>>6]+((a>>4)&3)+(a&15).toString(16).toUpperCase()+b.toString(16).padStart(2,'0').toUpperCase();
 function dtcs(p,cmd){const o=[];
@@ -146,15 +153,30 @@ class Elm{
  async init(){try{await this.raw('ATZ',5000)}catch{await this.raw('ATI',4000)}
   for(const c of ['ATE0','ATL0','ATS0','ATH1','ATSP6','ATAT1'])await this.raw(c);
   try{await this.raw('ATAL')}catch{}}
- async sel(h){if(this.hdr===h)return;const was=this.hdr;this.hdr='';
-  if(was==='750'){await this.raw('ATCEA');await this.raw('ATFCSM0')}
+ async sel(h){if(this.hdr===h)return;this.hdr='';
+  if(this.dirty){for(const c of ['ATCAF1','ATCFC1','ATCEA','ATFCSM0'])await this.raw(c);this.dirty=false}
   await this.raw('ATSH'+h);await this.raw('ATCRA'+RX(h));
-  if(h==='750')for(const c of ['ATCEA2A','ATFCSH750','ATFCSD2A300000','ATFCSM1'])await this.raw(c);
+  if(h==='750')this.dirty=true;if(h==='750')for(const c of ['ATCEA2A','ATFCSH750','ATFCSD2A300000','ATFCSM1'])await this.raw(c);
   this.hdr=h}
+ // 備用讀法：自己組封包、每次只收 4 段，給緩衝小或不支援擴充位址的接收器用（仍是 22 讀取）
+ async man(h,did){const p=h==='750'?'2A':'',pad=s=>(p+s).padEnd(16,'0'),n=s=>s.toUpperCase().split(/[\r\n]+/).map(l=>l.replace(/\s/g,'')).filter(l=>l.startsWith(RX(h))).map(l=>l.slice(3+p.length));
+  await this.sel(h);this.dirty=true;
+  try{if(p)await this.raw('ATCEA');
+   if(!/OK/.test(await this.raw('ATCAF0')))throw Error('接收器不支援備用讀法');await this.raw('ATCFC0');
+   let t=await this.raw(pad('0322'+did),4000);const ff=n(t).find(l=>l[0]==='1');
+   if(ff){const len=parseInt(ff.slice(1,4),16),need=Math.ceil((len-(p?5:6))/(p?6:7));let got=0;
+    for(let i=0;i<20&&got<need;i++){const x=await this.raw(pad('3004'),4000),g=n(x).filter(l=>l[0]==='2').length;if(!g)break;got+=g;t+='\r'+x}}
+   return t}finally{this.hdr=''}}
+ async rd(h,did,ms,min){const key=h+did,m=this.m||(this.m={}),slow=async()=>{const b=parse(await this.man(h,did),h,did,min);m[key]=1;return b};
+  if(m[key])return slow();
+  await this.sel(h);
+  try{return parse(await this.raw('22'+did,ms),h,did,min)}
+  catch(e){if(/拒絕/.test(e.message)||!(h==='750'||did==='182E'||/封包|緩衝/.test(e.message)))throw e;
+   try{return await slow()}catch(x){throw Error(e.message+'；備用讀法：'+x.message)}}}
  read(k){const p=(this.q||Promise.resolve()).then(()=>this.one(k));this.q=p.catch(()=>{});return p}
- all(h,d){const p=(this.q||Promise.resolve()).then(async()=>{await this.sel(h);return parseCmd(await this.raw(d,d==='22182E'?7000:3000),h,d)});this.q=p.catch(()=>{});return p}
+ all(h,d){const p=(this.q||Promise.resolve()).then(async()=>{if(d.startsWith('22'))return this.rd(h,d.slice(2),d==='22182E'?7000:3000,1);await this.sel(h);return parseCmd(await this.raw(d,3000),h,d)});this.q=p.catch(()=>{});return p}
  dtc(h,c){const p=(this.q||Promise.resolve()).then(async()=>{await this.sel(h);return dtcs(join(await this.raw(c,4000),h),c)});this.q=p.catch(()=>{});return p}
- async one(k){const [h,did,min,f]=D[k];await this.sel(h);return f(parse(await this.raw('22'+did,k==='cells'?7000:2500),h,did,min))}}
+ async one(k){const [h,did,min,f]=D[k];return f(await this.rd(h,did,k==='cells'?7000:2500,min))}}
 // 全部讀取用的對照表：車 → [分類,位址,指令,[[名稱,起始位元,位元數,倍率,加值,單位,選項]]]
 const TB={
 prius:[
@@ -409,6 +431,12 @@ class Ble{
  async write(s){const b=new TextEncoder().encode(s);for(let i=0;i<b.length;i+=20){const c=b.slice(i,i+20),t=this.tx;
   if(t.properties.writeWithoutResponse&&t.writeValueWithoutResponse)await t.writeValueWithoutResponse(c);else if(t.writeValueWithResponse)await t.writeValueWithResponse(c);else await t.writeValue(c)}}
  close(){try{this.d.gatt.disconnect()}catch{}}}
+/* 安卓 App：用原生藍牙（傳統藍牙與 BLE） */
+class Nat{
+ open(lost){return new Promise((ok,no)=>{window.__nat=(k,v)=>{if(k==='ok'){this.live=true;ok(v)}else if(k==='err'){const e=Error(v);if(v==='CANCEL')e.name='NotFoundError';no(e)}else if(k==='data'){if(this.live)this.onData(v)}else if(k==='lost'&&this.live){this.live=false;lost()}};Native.open()})}
+ async write(s){Native.write(s)}
+ close(){this.live=false;Native.close()}}
+const APP=!!window.Native,clip=async s=>APP?Native.copy(s):navigator.clipboard.writeText(s);
 /* 模擬：把假數值編成和真車相同格式的封包，走同一套解碼 */
 class Sim{
  constructor(){this.t0=Date.now();this.h='';this.soc=71}
@@ -477,7 +505,7 @@ async function start(I){if(io)return stop('已中斷。資料已停止更新。'
  const me=io=new I,id=++run;for(const k in miss)delete miss[k];hist.length=0;$('con').textContent='中斷';$('demo').disabled=true;stat('連線中…');
  try{const n=await me.open(()=>{if(io===me)stop('藍牙已斷線，請重新連線。',1)});if(io!==me)return me.close();
   elm=new Elm(me,log);stat('設定接收器…');await elm.init();if(io!==me)return;
-  try{navigator.bluetooth?.setScreenDimEnabled?.(true)}catch{}try{wake=await navigator.wakeLock?.request('screen')}catch{}
+  try{navigator.bluetooth?.setScreenDimEnabled?.(true)}catch{}try{navigator.wakeLock?.request('screen').then(w=>{if(io===me)wake=w;else w.release()},()=>{})}catch{}
   wantCells=true;loop(id,n)}
  catch(e){if(io===me)stop(e.name==='NotFoundError'?'沒有選擇接收器。':'連線失敗：'+e.message,1)}}
 /* 畫面 */
@@ -574,13 +602,13 @@ function drawCar(kw,out,inn){
    +[[s.le,'引擎','le'],[s.lm,'馬達','lm'],[s.lr,'後馬達','lr']].map(([p,n,d])=>p?`<text id="${d}" x="${p[0].toFixed(1)}" y="${p[1].toFixed(1)}" font-size="13" font-weight="600" text-anchor="middle" class="h">${n}</text>`:'').join('')
    +T('tv',(CAR==='rz'?s.p12[0]-66:Math.min(s.p12[0]+4,286)).toFixed(1),(s.p12[1]-4).toFixed(1),'font-size="16" font-weight="600" class="h" style="fill:#d0aaff"')
    
-   +T('kw',118,168,'font-size="42" font-weight="300" text-anchor="middle"')+`<rect x="62" y="178" width="112" height="25" rx="12.5" fill="${out?'#3a2c08':inn?'#0a3a32':'#1c282b'}" stroke="${col}"/>`+T('dir',118,195.5,`font-size="13.5" font-weight="600" text-anchor="middle" style="fill:${out||inn?col:'#a5b5b4'}"`)}
+   +T('kw',118,168,'font-size="42" font-weight="300" text-anchor="middle"')+`<rect id="dr" x="62" y="178" width="112" height="25" rx="12.5" fill="${out?'#3a2c08':inn?'#0a3a32':'#1c282b'}" stroke="${col}"/>`+T('dir',118,195.5,`font-size="13.5" font-weight="600" text-anchor="middle" style="fill:${out||inn?col:'#a5b5b4'}"`)}
  const set=(i,v)=>{const e=$(i);if(e&&e.textContent!==v)e.textContent=v},W=wheels(),mx=Math.max(...W.map(q=>q.p??0));
  { // 引擎、馬達亮燈：黃＝出力、青＝回收、橘＝引擎運轉
   const mc=(q)=>q==null||Math.abs(q)<2?'':q>0?Y:'#4ce0c0',pa=(id,k)=>{const e=$(id);if(!e)return;e.style.filter=k?`drop-shadow(0 0 5px ${k})`:'';e.querySelectorAll('.ln').forEach(x=>x.setAttribute('stroke',k||'#8f8468'))};
   pa('mg2',mc(S.tq));pa('mr2',mc(S.rtq));const run=S.erpm>300,en=$('en');if(en){en.style.opacity=S.erpm==null?.75:run?1:.5;en.style.filter=run?'drop-shadow(0 0 6px #ff8a3c) hue-rotate(0deg)':'';$('le').style.fill=run?'#ff9d57':'';}
   const R=document.querySelectorAll('#cv .rt');[S.tq,S.rtq].forEach((q,i)=>R[i]&&R[i].setAttribute('stroke',mc(q)||'#a9bcc0'))}
- set('sp',nf(S.spd));$('kw').innerHTML=(kw==null?'--':Math.abs(kw).toFixed(1))+'<tspan font-size="18" dx="5" style="fill:var(--mu)">kW</tspan>';set('dir',kw==null?'大電池功率':out?(stl?'輸出・車內用電':'輸出'):inn?(plug?'插電充電':stl?'引擎充電':'減速回充'):'待機');
+ set('sp',nf(S.spd));$('kw').innerHTML=(kw==null?'--':Math.abs(kw).toFixed(1))+'<tspan font-size="18" dx="5" style="fill:var(--mu)">kW</tspan>';set('dir',kw==null?'大電池功率':out?(stl?'輸出・車內用電':'輸出'):inn?(plug?'插電充電':stl?'引擎充電':'減速回充'):'待機');{const r=$('dr'),q=Math.max(112,24+19.5*$('dir').textContent.length);if(r){r.setAttribute('width',q);r.setAttribute('x',118-q/2)}}
  // 弧形功率表：中央 0，右輸出、左回充
  const pa=$('pa'),m=Math.PI*1.5,h=Math.PI*.55;if(kw==null||(!out&&!inn))pa.setAttribute('d','');else{const a=m+h*(out?Math.min(1,kw/120):-Math.min(1,-kw/60)),q=x=>[180+72*Math.cos(x),92+72*Math.sin(x)].map(v=>v.toFixed(1)).join(' ');pa.setAttribute('d',`M${q(Math.min(a,m))}A72 72 0 0 1 ${q(Math.max(a,m))}`);pa.setAttribute('stroke',out?Y:'#4ce0c0')}
  [1,0,3,2].forEach((w,i)=>{const d=W[w],lo=d.p!=null&&d.p<mx-4;set('tp'+i,nf(d.p));set('tt'+i,nf(d.t)+'°C');$('tb'+i).setAttribute('stroke',lo?'#ff8a5c':'#2f8f72');$('tp'+i).style.fill=lo?'#ff8a5c':''});
@@ -599,11 +627,11 @@ $('f').onsubmit=e=>{e.preventDefault();const x={d:$('fd').value,k:+$('fk').value
  const r=store.get(ck(),[]);r.push(x);r.sort((p,q)=>p.d<q.d?-1:1);$('fm').textContent=store.set(ck(),r)?'已存。':'這個瀏覽器無法儲存，請先截圖。';store.set(ck()+'_d',{});recs()};
 for(const [b,f] of [['ua','fa'],['ub','fb']])$(b).onclick=()=>{if(S.soc==null)return $('fm').textContent='還沒讀到電量，請先連線。';if(io instanceof Sim)return $('fm').textContent='模擬資料不能填入。';$(f).value=S.soc.toFixed(1);save()};
 const save=()=>store.set(ck()+'_d',{fa:$('fa').value,fb:$('fb').value,fk:$('fk').value});$('f').oninput=save;
-async function out(name,text){const f=new File([text],name,{type:'text/csv'});try{if(navigator.canShare?.({files:[f]}))return await navigator.share({files:[f]})}catch(e){if(e.name==='AbortError')return}
+async function out(name,text){if(APP)return Native.save(name,text);const f=new File([text],name,{type:'text/csv'});try{if(navigator.canShare?.({files:[f]}))return await navigator.share({files:[f]})}catch(e){if(e.name==='AbortError')return}
  const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5e3)}
 $('rec').onclick=()=>{if(!io)return $('tm').textContent='請先連線。';recOn=!recOn;if(recOn)trip.length=0;$('rec').textContent=recOn?'停止記錄':'開始記錄行程';$('tm').textContent=recOn?'記錄中，請保持本頁在畫面上。':'已停止，共 '+trip.length+' 筆。'};
 $('exp').onclick=()=>trip.length?out(CARS[CAR].file+'_'+today()+'.csv','\ufeff時間,車速,實際電量,電壓,電流,馬達轉速,馬達扭力,12V,水溫,油溫,電池最高溫\n'+trip.map(r=>[new Date(r[0]).toLocaleTimeString('zh-TW',{hour12:false}),...r.slice(1).map(v=>v==null?'':+v.toFixed(2))].join(',')).join('\n')):$('tm').textContent='還沒有行程資料。';
-$('tp').onclick=async()=>{if(busy)return;if(!elm)return $('tm').textContent='請先連線。';$('tm').textContent='讀取胎壓…';delete miss.tire;try{await get('tid').catch(()=>{});await get('tire');$('tm').textContent='胎壓（psi）：'+wheels().map(w=>w.n+' '+nf(w.p,1)).join('、')+(S.tid?'':'。車子沒有回報輪位，順序未必正確')}catch(e){$('tm').textContent='胎壓讀取失敗：'+e.message}};
+$('tp').onclick=async()=>{if(busy)return;if(!elm)return $('tm').textContent='請先連線。';$('tm').textContent='讀取胎壓…';delete miss.tire;try{await get('tid').catch(()=>{});await get('tire');$('tm').textContent=S.tire.every(v=>v==null||v<=0)?'胎壓電腦有回應，但還沒有數值。請開一小段路後再讀。':'胎壓（psi）：'+wheels().map(w=>w.n+' '+nf(w.p,1)).join('、')+(S.tid?'':'。車子沒有回報輪位，順序未必正確')}catch(e){$('tm').textContent='胎壓讀取失敗：'+e.message}};
 async function codes(e,say){const rows=[],bad=[];let ok=0;
  for(const [name,h,cs] of CARS[CAR].units.map(u=>UNITS[u])){say('讀取 '+name+'…');let good=false;for(const c of cs){if(elm!==e)return null;try{for(const [k,s] of await e.dtc(h,c))rows.push([name,k,s]);good=true}catch{}}good?ok++:bad.push(name)}
  if(elm!==e)return null;
@@ -633,21 +661,23 @@ $('fa2').onclick=async()=>{const say=s=>$('am').textContent=s;if(!elm)return say
 const report=()=>{const f=full,o=[(f.sim?'【模擬資料】':'')+f.car+' 全部讀取 '+f.t,'重點：'+f.note.join('；'),'故障碼：'+f.q.text,...f.q.rows.map(r=>r.join(' '))];let g='';
  for(const r of f.R){if(r[0]!==g)o.push('','['+(g=r[0])+']');o.push(r[1]+'：'+r[2]+' '+r[3])}
  const raw=new Map(f.R.map(r=>[r[4],r[6]]));o.push('','[原始資料]',...[...raw].map(([k,v])=>k+' = '+v),'','[沒讀到]',...f.bad.map(b=>b.slice(1).join(' ')));return o.join('\n')};
-$('fc').onclick=async()=>{try{await navigator.clipboard.writeText(report());$('am').textContent='已複製，可以貼給 Claude 解析。'}catch{$('am').textContent='無法自動複製，請改按「匯出全部 CSV」。'}};
+$('fc').onclick=async()=>{try{await clip(report());$('am').textContent='已複製，可以貼給 Claude 解析。'}catch{$('am').textContent='無法自動複製，請改按「匯出全部 CSV」。'}};
 $('fx').onclick=()=>out((full.sim?'模擬_':'')+full.file+'_全部_'+today()+'.csv','\ufeff分類,項目,數值,單位,指令,原始資料\n'+full.R.map(r=>[r[0],'"'+r[1]+'"',r[2],r[3],r[4],r[6]].join(',')).concat(full.q.rows.map(r=>['故障碼',r[0],r[1],r[2],'',''].join(',')),full.bad.map(b=>['沒讀到','"'+b[2]+'"',b[3],'',b[1],''].join(','))).join('\n'));
-$('cp').onclick=async()=>{const t=lines.join('\n')||'（尚無資料）';try{await navigator.clipboard.writeText(t);$('tm').textContent='已複製，可以貼給 Claude 看。'}catch{const r=document.createRange();r.selectNodeContents($('log'));const s=getSelection();s.removeAllRanges();s.addRange(r);$('tm').textContent='無法自動複製，已選取下方文字，請長按複製。'}};
+$('cp').onclick=async()=>{const t=lines.join('\n')||'（尚無資料）';try{await clip(t);$('tm').textContent='已複製，可以貼給 Claude 看。'}catch{const r=document.createRange();r.selectNodeContents($('log'));const s=getSelection();s.removeAllRanges();s.addRange(r);$('tm').textContent='無法自動複製，已選取下方文字，請長按複製。'}};
 $('cr').onclick=()=>{if(!io)return $('cs').textContent='請先連線。';delete miss.cells;wantCells=true};
 $('inv').checked=inv;$('inv').onchange=e=>{store.set('inv',inv=e.target.checked);draw()};
 function pick(c){if(io)stop('已換車，請重新連線。');CAR=CARS[c]?c:'prius';store.set('car',CAR);const C=CARS[CAR];
  [...$('car').children].forEach(b=>b.setAttribute('aria-checked',b.dataset.c===CAR));$('cn').textContent=C.note;$('nh').hidden=CAR!=='rav4';$('hb').hidden=CAR==='rav4';$('hr').hidden=CAR!=='prius';
  $('cs').textContent='連線後會讀取每顆電芯電壓，停車時看最準。';$('al').innerHTML=$('dl').innerHTML=$('tm').textContent=$('fm').textContent='';$('am').textContent='停車、READY 狀態下按「全部讀取」，約需半分鐘到一分鐘。';full=null;$('fc').disabled=$('fx').disabled=true;trip.length=0;recOn=false;$('rec').textContent='開始記錄行程';
  const d=store.get(ck()+'_d',CAR==='prius'?store.get('draft',{}):{});for(const k of ['fa','fb','fk'])$(k).value=d[k]||'';recs();draw()}
+if(APP){for(const c in CARS)if(c!=='prius')delete CARS[c]; // 安卓 App 只給 Prius PHEV
+ $('car').style.display='none';document.querySelector('h1').textContent=document.title='Prius PHEV 儀表';$('rzn').remove();$('ap').remove()}
 for(const c in CARS){const b=document.createElement('button');b.textContent=CARS[c].name;b.dataset.c=c;b.setAttribute('role','radio');b.onclick=()=>{if(c!==CAR)pick(c)};$('car').append(b)}
 $('sb').onclick=()=>{sport=!sport;T={};cvKey='';draw()};$('sr').onclick=()=>{best={};T={};draw()};
-$('con').onclick=()=>start(Ble);$('demo').onclick=()=>start(Sim);
+$('con').onclick=()=>start(APP?Nat:Ble);$('demo').onclick=()=>start(Sim);
 const show=i=>{tab=i;for(let k=0;k<5;k++)$('s'+k).hidden=k!==i;[...document.querySelectorAll('nav button')].forEach((b,k)=>b.setAttribute('aria-selected',k===i));if(i===1)wantCells=true;if(i===4)$('log').textContent=lines.slice(-60).join('\n')||'（尚無資料）';draw()};
 ['即時','電芯','12V','健康','工具'].forEach((n,i)=>{const b=document.createElement('button');b.textContent=n;b.role='tab';b.setAttribute('role','tab');b.onclick=()=>show(i);document.querySelector('nav').append(b)});
 $('fd').value=today();pick(store.get('car','prius'));show(0);
-if(!navigator.bluetooth)stat('這個瀏覽器不支援藍牙，只能看模擬。iPhone 請用 Bluefy 開啟。',1);
+if(APP){$('hi').hidden=true;$('ha').hidden=false}else if(!navigator.bluetooth)stat('這個瀏覽器不支援藍牙，只能看模擬。iPhone 請用 Bluefy 開啟。',1);
 if(/^#demo/.test(location.hash)){const m=location.hash.match(/-(\w+)$/);if(m&&CARS[m[1]])pick(m[1]);start(Sim);show(+location.hash.slice(5,6)||0)}
 </script></body></html>
