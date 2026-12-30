@@ -97,7 +97,7 @@ pre{background:var(--pl);border-radius:12px;padding:12px;font-size:13px;white-sp
 <li>狀態列出現「更新中」就是連上了。</li></ol>
 <p class="n">不用先到 iPhone「設定」裡配對。清單找不到時，關閉其他 OBD App、把接收器拔下重插再試。仍找不到，可能是接收器不支援 BLE 藍牙。連上但沒有數字，請確認車子是 READY。</p></details><details><summary>安卓手機</summary><p class="n">安卓請優先用 App 版，傳統藍牙和 BLE 接收器都能連，也會記住接收器。用這個網頁的話，要用 Chrome 開啟，而且只支援 BLE 接收器。</p></details><h2 style="margin-top:6px">工具</h2>
 <label class="ck"><input type="checkbox" id="inv">充電、放電方向相反時勾選</label>
-<div class="r"><button id="ga2" class="p">全部讀值</button><button id="gv">車輛設定與預設值</button></div><div class="r"><button id="rec">開始記錄行程</button><button id="exp">匯出行程 CSV</button><button id="tp">讀胎壓</button><button id="dt">讀故障碼</button><button id="cp">複製診斷紀錄</button></div>
+<div class="r"><button id="ga2" class="p">全部讀值</button><button id="vsb">車輛設定與預設值</button></div><div class="r"><button id="rec">開始記錄行程</button><button id="exp">匯出行程 CSV</button><button id="tp">讀胎壓</button><button id="dt">讀故障碼</button><button id="cp">複製診斷紀錄</button></div>
 <p id="tm" role="status"></p><table id="dl"></table><div id="dq"><h2>找訊號（車門、門鎖、駕駛模式）</h2><p class="n">這些訊號沒有公開資料，要在自己的車上找。只讀取，不寫入車子。</p><label class="n">要找的項目 <select id="da" style="min-height:44px;font-size:16px"></select></label><p id="dg" class="n"></p><div class="r"><button id="ds"></button><button id="dx" disabled>複製結果</button><button id="dz">移除已加入的</button></div><p id="dm" role="status"></p><table id="dmr"></table></div><h2>診斷紀錄</h2><pre id="log">（尚無資料）</pre>
 <p class="n">本頁只送讀取指令，不清故障碼、不改設定。資料只留在這支手機。看完請拔下接收器，避免耗 12V 電瓶。開車時請勿操作。</p>
 <details id="cr1"><summary>版權與授權</summary>
@@ -918,7 +918,7 @@ function vBuild(){const n=CS.reduce((a,g)=>a+g[1].length,0),d=CS.reduce((a,g)=>a
  $('vl').innerHTML=CS.map(([g,L])=>`<details class="vg"><summary>${g.replace('*','＊')}（${L.length}）</summary><table><tr><th>項目</th><th>預設</th><th>可改成</th></tr>${L.map(([a,b,c,w])=>`<tr class="vr"><td>${a.replace('*','＊')}<small>${[...w].map(x=>W[x]).join('、')}</small></td><td>${b?`<b>${b}</b>`:'<i>未列</i>'}</td><td>${c}</td></tr>`).join('')}</table></details>`).join('')}
 function vApp(){const on=v=>v?'開':'關';$('va').innerHTML='<tr><th>項目</th><th>預設</th><th>目前</th></tr>'+[['充電、放電方向相反','關',on(inv)],['跑車儀表樣式','科技',GS[gtSt]],['跑車儀表主錶','自動',gtM==='auto'?'自動':'已固定'],['跑車儀表語言','中文',store.get('gtl','zh')==='zh'?'中文':'英文'],['「全部」頁持續更新','開',on(aOn)],['「全部」頁只看會變動的','關',on($('ah').checked)],['斷線自動重連','開','開（按「中斷」就停）'],['功率弧刻度','自動','自動']].map(r=>'<tr>'+r.map((x,i)=>`<td>${i===1?`<b>${x}</b>`:x}</td>`).join('')+'</tr>').join('')}
 $('vq').oninput=()=>{const q=$('vq').value.trim().toLowerCase();document.querySelectorAll('.vg').forEach(d=>{const g=d.firstChild.textContent.toLowerCase().includes(q);let n=0;d.querySelectorAll('.vr').forEach(r=>{const ok=g||r.textContent.toLowerCase().includes(q);r.hidden=!ok;n+=ok});d.hidden=!n;d.open=!!q&&n>0})};
-$('gv').onclick=()=>show(7);vBuild();
+$('vsb').onclick=()=>show(7);vBuild();
 /* 找訊號：只送 22 讀取。選一個項目，照指示切換狀態走兩輪；同一狀態每次都一樣、換狀態才變的位元才算 */
 const OC=['關好','打開'],SGT={mode:['駕駛模式',['Normal','Eco','Sport']],dfl:['左前車門',OC],dfr:['右前車門',OC],drl:['左後車門',OC],drr:['右後車門',OC],tg:['尾門',OC],hd:['引擎蓋',OC],lk:['門鎖',['未上鎖','已上鎖']]};
 const DMR={m:[['7C0','10'],['7C4','10'],['7D2','10'],['7D2','11'],['7D2','15'],['7D2','1F'],['7B0','10'],['7A1','10']],b:[['750:40','10'],['750:40','11'],['750:40','12'],['750:40','20'],['750:40','21'],['7C0','10'],['7C0','11']]},DMN={'7C0':'儀表','7C4':'冷氣','7D2':'油電系統','7B0':'煞車','7A1':'方向盤','750:40':'車身'};
@@ -965,7 +965,7 @@ $('fx').onclick=()=>aFull()||out((full.sim?'模擬_':'')+full.file+'_全部_'+to
 $('cp').onclick=async()=>{const t=lines.join('\n')||'（尚無資料）';try{await clip(t);$('tm').textContent='已複製，可以貼到 LINE 回報。'}catch{const r=document.createRange();r.selectNodeContents($('log'));const s=getSelection();s.removeAllRanges();s.addRange(r);$('tm').textContent='無法自動複製，已選取下方文字，請長按複製。'}};
 $('cr').onclick=()=>{if(!io)return $('cs').textContent='請先連線。';delete miss.cells;wantCells=true};
 $('inv').checked=inv;$('inv').onchange=e=>{store.set('inv',inv=e.target.checked);draw()};
-function pick(c){noAuto();Ble.last=null;if(io)stop('已換車，請重新連線。');CAR=CARS[c]?c:'prius';store.set('car',CAR);$('gv').hidden=CAR!=='prius';if(tab===7&&CAR!=='prius')show(4);const C=CARS[CAR];
+function pick(c){noAuto();Ble.last=null;if(io)stop('已換車，請重新連線。');CAR=CARS[c]?c:'prius';store.set('car',CAR);$('vsb').hidden=CAR!=='prius';if(tab===7&&CAR!=='prius')show(4);const C=CARS[CAR];
  [...$('car').children].forEach(b=>b.setAttribute('aria-checked',b.dataset.c===CAR));$('cn').textContent=C.note;$('nh').hidden=CAR!=='rav4';$('hb').hidden=CAR==='rav4';$('hr').hidden=$('dq').hidden=CAR!=='prius';dmReset(1);$('dm').textContent='';
  $('cs').textContent='連線後會讀取每顆電芯電壓，停車時看最準。';$('dl').innerHTML=$('tm').textContent=$('fm').textContent='';full=null;aReset(false);trip.length=0;recOn=false;$('rec').textContent='開始記錄行程';
  const d=store.get(ck()+'_d',CAR==='prius'?store.get('draft',{}):{});for(const k of ['fa','fb','fk'])$(k).value=d[k]||'';$('fd').value=d.fa&&d.fb&&d.fd||today();recs();cgDraw();draw()}
