@@ -66,9 +66,9 @@ pre{background:var(--pl);border-radius:12px;padding:12px;font-size:13px;white-sp
 <p class="n">12V 電壓最近 10 分鐘。約 13V 以上通常是正在充電；車子休眠後長時間低於 12V，建議檢測小電瓶。</p></section>
 <section id="s3" hidden><h2 style="margin-top:6px">大電池</h2><div class="g" id="gh"></div><p class="n" id="hc"></p>
 <h2>12V 小電瓶</h2><div class="g" id="ga"></div><p class="n">健康度是用讀到的數值推算，不是原廠診斷。內阻沒有原廠標準，天冷也會變高，請在相近氣溫和自己以前的數字比。小電瓶只看電壓，不能取代電瓶行的負載測試。</p><p id="nh" class="n" hidden>這台是油電車，不插電，充電記錄不適用。請到「電芯」看各顆電壓差，或到「全部」頁。</p><div id="hb"><h2>充電記錄</h2>
-<p class="n">充電前後各記一次實際電量，再填充電樁度數。每半年記一次，看「滿電換算」有沒有變少。</p>
+<p class="n">充電前、充電後各連線一次，電量會自動帶入，也可以自己按按鈕抓。再填充電樁顯示的度數，按「存記錄」。每半年記一次，看「滿電換算」有沒有變少。</p><p id="cgm" class="n" role="status"></p>
 <form id="f"><label>日期<input id="fd" type="date" required></label><label>充電樁度數（kWh）<input id="fk" type="number" inputmode="decimal" step="0.01" min="0.1" max="30" required></label><label>充電前實際 %<input id="fa" type="number" inputmode="decimal" step="0.1" min="0" max="100" required></label><label>充電後實際 %<input id="fb" type="number" inputmode="decimal" step="0.1" min="0" max="100" required></label>
-<button type="button" id="ua">把目前電量填入「充電前」</button><button type="button" id="ub">把目前電量填入「充電後」</button><button class="p">存記錄</button></form>
+<button type="button" id="ua">充電前：抓現在電量</button><button type="button" id="ub">充電後：抓現在電量</button><button class="p">存記錄</button></form>
 <p id="fm" role="alert"></p>
 <table id="ft"></table><p class="n">滿電換算含充電損耗，不是電池淨容量；同一支充電樁、相近氣溫才好比較。<span id="hr">參考：日本車主 12%→90% 充 10.9 度，換算 14.0 度。</span></p></div></section>
 <section id="s5" hidden><p id="tpv" class="n" hidden>RZ 目前讀不到車速，無法記錄行程。</p><div id="tpb"><h2 id="tph" style="margin-top:6px">本次行程</h2><div class="g" id="gt"></div>
@@ -415,7 +415,7 @@ class Sim{
 let iatI=0;async function iatGet(){let er;for(let n=0;n<3;n++){const [h,d]=[['7E0','010F'],['700','221F0F'],['7D2','221F0F']][iatI%3];
  try{const b=await elm.all(h,d);if(b.length>=1&&b[0]!==255)return {iat:b[0]-40};er=Error('沒有數值')}catch(e){er=e;if(e.message==='逾時'||/通訊/.test(e.message))throw e}iatI++}throw er}
 async function get(k){if((miss[k]||0)>=3)return;
- try{Object.assign(S,await(k==='iat'?iatGet():elm.read(k)));miss[k]=0;S.ok=Date.now();if(k==='fuel')fuelAdd(S.fuel,S.ok);else if(k==='hv')resAdd(S.ok);else if(k==='cells')celAdd();else if(k==='a12')auxAdd();else if(k==='whl')decAdd(S.ok,S.whl);if(k==='spd'&&!CARS[CAR].ev&&((miss.whl||0)>=3||sport&&!lampOn))decAdd(S.ok,S.spd,1);if(sport&&k==='spd')tick(S.ok,S.spd)}
+ try{Object.assign(S,await(k==='iat'?iatGet():elm.read(k)));if(k==='soc')cgAdd(Date.now());miss[k]=0;S.ok=Date.now();if(k==='fuel')fuelAdd(S.fuel,S.ok);else if(k==='hv')resAdd(S.ok);else if(k==='cells')celAdd();else if(k==='a12')auxAdd();else if(k==='whl')decAdd(S.ok,S.whl);if(k==='spd'&&!CARS[CAR].ev&&((miss.whl||0)>=3||sport&&!lampOn))decAdd(S.ok,S.spd,1);if(sport&&k==='spd')tick(S.ok,S.spd)}
  catch(e){if(e.message==='逾時'||/通訊/.test(e.message)){S.err=(S.err||0)+1}else miss[k]=(miss[k]||0)+1;for(const q in KEYS[k])delete S[KEYS[k][q]];throw e}}
 const KEYS={v42:['v42T'],acc:['acc'],gear:['gear'],pb:['pb'],fuel:['fuel'],hv:['v','a','md'],soc:['soc'],spd:['spd'],whl:['whl'],mot:['rpm','tq'],rm:['rrpm','rtq'],v12:['v12'],v7c:['v12'],a12:['a12'],dc:['dc'],tmax:['tmax'],tmin:['tmin'],cool:['cool'],iat:['iat'],ac:['ac'],oil:['oil'],erpm:['erpm'],cells:['cells'],tire:['tire'],tid:['tid'],tt:['tt'],cab:['cab'],out:['out'],ang:['ang']};
 /* 跑車儀表：錶盤只畫一次，之後每格只更新指針、燈條與數字。樣式為自繪，不含任何車廠商標 */
@@ -824,9 +824,17 @@ function recs(){const r=store.get(ck(),[]),t=$('ft');t.innerHTML=r.length?'<tr><
   const b=document.createElement('button');b.textContent='刪';b.setAttribute('aria-label','刪除 '+x.d);b.onclick=()=>{if(confirm('刪除 '+x.d+' 這筆記錄？')){r.splice(i,1);store.set(ck(),r);recs()}};w.insertCell().append(b)})}
 $('f').onsubmit=e=>{e.preventDefault();const x={d:$('fd').value,k:+$('fk').value,a:+$('fa').value,b:+$('fb').value};
  if(x.b-x.a<20)return $('fm').textContent='充電後要比充電前多 20% 以上，換算才有參考價值。';
- const r=store.get(ck(),[]);r.push(x);r.sort((p,q)=>p.d<q.d?-1:1);$('fm').textContent=store.set(ck(),r)?'已存。':'這個瀏覽器無法儲存，請先截圖。';store.set(ck()+'_d',{});recs()};
-for(const [b,f] of [['ua','fa'],['ub','fb']])$(b).onclick=()=>{if(S.soc==null)return $('fm').textContent='還沒讀到電量，請先連線。';if(io instanceof Sim)return $('fm').textContent='模擬資料不能填入。';$(f).value=S.soc.toFixed(1);save()};
-const save=()=>store.set(ck()+'_d',{fa:$('fa').value,fb:$('fb').value,fk:$('fk').value});$('f').oninput=save;
+ const r=store.get(ck(),[]);r.push(x);r.sort((p,q)=>p.d<q.d?-1:1);$('fm').textContent=store.set(ck(),r)?'已存。':'這個瀏覽器無法儲存，請先截圖。';store.set(ck()+'_d',{});for(const k of ['fa','fb','fk'])$(k).value='';{const q=cgGet();if(q){if(S.soc!=null&&!simT)q.m=S.soc;else if(q.b!=null)q.m=q.b;q.b=null;q.man=0;store.set('cg_'+CAR,q)}}$('fd').value=today();cgDraw();recs()};
+for(const [b,f] of [['ua','fa'],['ub','fb']])$(b).onclick=()=>{if(S.soc==null)return $('fm').textContent='還沒讀到電量，請先連線。';if(io instanceof Sim)return $('fm').textContent='模擬資料不能填入。';if(b==='ua'){if($('fb').value)$('fb').value=$('fk').value='';$('fd').value=today();store.set('cg_'+CAR,{m:S.soc,t:Date.now(),b:null,man:0})}else cgMan();$(f).value=S.soc.toFixed(1);$('fm').textContent='';save();cgDraw()};
+const save=()=>store.set(ck()+'_d',{fd:$('fd').value,fa:$('fa').value,fb:$('fb').value,fk:$('fk').value});$('f').oninput=e=>{if(e.target===$('fa')||e.target===$('fb'))cgMan();save();cgDraw()};
+/* 自動帶入充電前後電量：m＝上次行駛後的電量，停著時電量多 5% 以上就當作充過電 */
+const cgGet=()=>store.get('cg_'+CAR,null),cgMan=()=>{const q=cgGet();if(q){q.man=1;store.set('cg_'+CAR,q)}};
+function cgAdd(now){if(simT||io instanceof Sim||S.soc==null)return;const s=S.soc,q=cgGet()||{m:s,t:now,b:null},gap=now-q.t>6e4,was=JSON.stringify([q.m,q.b,q.man]);
+ if(!gap&&(S.spd>3||S.erpm>0)){q.m=s;q.b=null;q.man=0}
+ else if(s<q.m)q.m=s;
+ else if(s-q.m>=5&&!q.man&&(q.b==null||s>q.b)){if(q.b==null&&$('fa').value&&$('fb').value)$('fk').value='';q.b=s;$('fd').value=today();$('fa').value=q.m.toFixed(1);$('fb').value=s.toFixed(1);save()}
+ if(was!==JSON.stringify([q.m,q.b,q.man])||now-q.t>15000){q.t=now;store.set('cg_'+CAR,q)}cgDraw()}
+function cgDraw(){const q=cgGet(),a=$('fa').value,b=$('fb').value,k=$('fk').value;$('cgm').textContent=a&&b?`電量 ${a}% → ${b}%，`+(b-a<20?'充電不到 20%，換算不準，先不用存。':k?'可以按「存記錄」。':'請填充電樁度數。'):a?`充電前 ${a}% 已記住，充完電再連線會自動帶入，或按「充電後」。`:q?`已記住目前電量 ${q.m.toFixed(1)}%，充完電再連線就會自動帶入。`:'還沒讀到電量，連線後自動記住。'}
 async function out(name,text){if(APP)return Native.save(name,text);const f=new File([text],name,{type:'text/csv'});try{if(navigator.canShare?.({files:[f]}))return await navigator.share({files:[f]})}catch(e){if(e.name==='AbortError')return}
  const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5e3)}
 $('rec').onclick=()=>{if(!io)return $('tm').textContent='請先連線。';recOn=!recOn;if(recOn)trip.length=0;$('rec').textContent=recOn?'停止記錄':'開始記錄行程';$('tm').textContent=recOn?'記錄中，請保持本頁在畫面上。':'已停止，共 '+trip.length+' 筆。'};
@@ -960,7 +968,7 @@ $('inv').checked=inv;$('inv').onchange=e=>{store.set('inv',inv=e.target.checked)
 function pick(c){noAuto();Ble.last=null;if(io)stop('已換車，請重新連線。');CAR=CARS[c]?c:'prius';store.set('car',CAR);$('gv').hidden=CAR!=='prius';if(tab===7&&CAR!=='prius')show(4);const C=CARS[CAR];
  [...$('car').children].forEach(b=>b.setAttribute('aria-checked',b.dataset.c===CAR));$('cn').textContent=C.note;$('nh').hidden=CAR!=='rav4';$('hb').hidden=CAR==='rav4';$('hr').hidden=$('dq').hidden=CAR!=='prius';dmReset(1);$('dm').textContent='';
  $('cs').textContent='連線後會讀取每顆電芯電壓，停車時看最準。';$('dl').innerHTML=$('tm').textContent=$('fm').textContent='';full=null;aReset(false);trip.length=0;recOn=false;$('rec').textContent='開始記錄行程';
- const d=store.get(ck()+'_d',CAR==='prius'?store.get('draft',{}):{});for(const k of ['fa','fb','fk'])$(k).value=d[k]||'';recs();draw()}
+ const d=store.get(ck()+'_d',CAR==='prius'?store.get('draft',{}):{});for(const k of ['fa','fb','fk'])$(k).value=d[k]||'';$('fd').value=d.fa&&d.fb&&d.fd||today();recs();cgDraw();draw()}
 {for(const c in CARS)if(c!=='prius')delete CARS[c]; // 安卓 App 只給 Prius PHEV
  $('car').style.display='none';document.querySelector('h1').textContent=document.title='Prius PHEV 儀表';$('rzn').remove();$('ap').remove();$('tl').remove()}
 for(const c in CARS){const b=document.createElement('button');b.textContent=CARS[c].name;b.dataset.c=c;b.setAttribute('role','radio');b.onclick=()=>{if(c!==CAR)pick(c)};$('car').append(b)}
@@ -972,7 +980,7 @@ $('con').onclick=toggle;$('demo').onclick=()=>{noAuto();start(Sim)};
 $('kb').onclick=()=>{noAuto();if(io)stop('換接收器');Native.forget();knownUi();auto=true;start(Nat)};
 const show=i=>{if(i!==tab){document.querySelector('main').scrollTop=0;scrollTo(0,0)}tab=i;for(let k=0;k<8;k++)$('s'+k).hidden=k!==i;document.querySelectorAll('nav button').forEach(b=>b.setAttribute('aria-selected',+b.dataset.i===(i===7?4:i)));if(i===1)wantCells=true;if(i===6){aBuild()}if(i===7)vApp();if(i===4)$('log').textContent=lines.slice(-60).join('\n')||'（尚無資料）';draw()};
 [['即時',0],['行程',5],['電芯',1],['12V',2],['健康',3],['全部',6],['工具',4]].forEach(([n,i])=>{const b=document.createElement('button');b.dataset.i=i;b.textContent=n;b.role='tab';b.setAttribute('role','tab');b.onclick=()=>show(i);document.querySelector('nav').append(b)});
-$('fd').value=today();pick(store.get('car','prius'));show(0);
+pick(store.get('car','prius'));show(0);
 if(APP){$('hi').hidden=true;$('ha').hidden=false;const d=Native.left();
  $('tl').textContent=d>0?`試用版：安裝後可連車 7 天，剩 ${d} 天。`:'試用已到期，不能連車，仍可看模擬。';stat(d>0?`試用剩 ${d} 天。步驟在「工具」頁；沒接車可按「模擬」。`:'試用 7 天已到期，不能連車，仍可按「模擬」。',d<=0)}else if(!navigator.bluetooth)stat('這個瀏覽器不支援藍牙，只能看模擬。iPhone 請用 Bluefy 開啟。',1);
 if(APP){knownUi();if(!/^#demo/.test(location.hash)&&Native.left()>0&&Native.saved()){auto=true;start(Nat,true)}}
