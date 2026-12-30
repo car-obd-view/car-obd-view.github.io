@@ -442,15 +442,19 @@ const hD=(x,y,r,a,b)=>`M${gP(x,y,r,a)}A${r} ${r} 0 ${Math.abs(b-a)>180?1:0} ${b>
 // 系統出力指示：原廠只在 D、B 檔動作。負＝回生，正＝出力（油門與電池輸出取大者，0.5 以上進 PWR）
 function hsi(kw){const g=gearOk();if(g&&!/^[DB]/.test(g))return 0;const a=S.acc!=null&&Date.now()-S.accT<3000?S.acc/100:null,c=v=>Math.max(-1,Math.min(1,v));return a>.01?c(Math.max(a,kw/120)):kw<0?(S.erpm>0&&!(S.spd>0)?0:c(kw/60)):c(kw/120)}
 const socF=v=>CAR==='prius'?(v<.15?v/.15*.27:.27+(v-.15)/.85*.73):v; // 下段藍＝HV 用電量（分界為推估）
-function grBuild(w,ev){const c=w?0:Math.max(0,Math.min(1,(800-400*innerHeight/innerWidth)/148)),mv=d=>w?'':`</g><g transform="translate(0 ${(-d*c).toFixed(1)})">`,W=w?800:400,H=w?340:800-148*c,cx=w?400:200,I='#fff',M='#a9b1b6';let q='';
- const cy=w?152:252,R=w?124:158,bw=w?14:17,n=14,x0=cx-n*bw/2,y0=w?106:216;
- const hw=w?6:7.5,A=(a,b,c,id='')=>`<path${id?` id="${id}"`:''} d="${a===b?'M0 0':hD(cx,cy,R,a,b)}" fill="none" stroke="${c}" stroke-width="${hw}"/>`,tk=a=>`<path d="M${gP(cx,cy,R-hw/2-1,a)}L${gP(cx,cy,R+hw/2+1,a)}" stroke="#07090b" stroke-width="2"/>`,lb=(a,s)=>{const [x,y]=gP(cx,cy,R-(w?17:21),a).split(' ');return `<text x="${x}" y="${y}" font-size="${w?11:14}" text-anchor="middle" dominant-baseline="central" transform="rotate(${a-270} ${x} ${y})" style="fill:#9aa3a8">${s}</text>`};
- gtE.h=[cx,cy,R];q+=`<circle cx="${cx}" cy="${cy}" r="${R+hw}" fill="#07090b" fill-opacity=".72"/>`;
+// 原廠位置的四段弧，豐田（畫在錶內）與法拉利（out：畫在錶框外）共用
+function hArcs(cx,cy,R,w,ev,out){const I='#fff',M='#a9b1b6';let q='';
+ const hw=w?6:7.5,A=(a,b,c,id='')=>`<path${id?` id="${id}"`:''} d="${a===b?'M0 0':hD(cx,cy,R,a,b)}" fill="none" stroke="${c}" stroke-width="${hw}"/>`,tk=a=>`<path d="M${gP(cx,cy,R-hw/2-1,a)}L${gP(cx,cy,R+hw/2+1,a)}" stroke="#07090b" stroke-width="2"/>`,lb=(a,s)=>{const [x,y]=gP(cx,cy,out?R+(w?14:17):R-(w?17:21),a).split(' ');return `<text x="${x}" y="${y}" font-size="${w?11:14}" text-anchor="middle" dominant-baseline="central" transform="rotate(${a-270} ${x} ${y})" style="fill:#9aa3a8">${s}</text>`};
+ gtE.h=[cx,cy,R];if(!out)q+=`<circle cx="${cx}" cy="${cy}" r="${R+hw}" fill="#07090b" fill-opacity=".72"/>`;
  q+=A(HA.c0,HA.z-.8,HC.off)+A(HA.z+.8,HA.p-.6,HC.off)+A(HA.p+.6,HA.e,HC.off)+A(0,0,HC.chg,'ghc')+A(0,0,HC.eco,'ghe')+A(0,0,HC.pwr,'ghp')+tk(HA.m)+tk(HA.p2)+`<path d="M${gP(cx,cy,R-hw*.7,HA.z)}L${gP(cx,cy,R+hw*.7,HA.z)}" stroke="#fff" stroke-width="3"/>`+lb(217,'CHG')+lb(HA.m,'ECO')+lb(HA.p2,'PWR');
  q+=A(HA.b0,HA.b1,HC.off)+A(0,0,'#1f9be0','gb8')+A(0,0,'#2fd08a','gb9')+(CAR==='prius'?tk(HA.b0+.27*(HA.b1-HA.b0)):'');const s=w?.8:1,by0=cy;
- q+=`<g transform="translate(${cx-R+(w?14:17)} ${by0-5}) scale(${s})" fill="none" stroke="#9aa3a8" stroke-width="1.6"><path d="M0 0H18V11H0ZM3 0V-3H6V0M12 0V-3H15V0"/></g>`;
- if(!ev){q+=A(HA.f0,HA.f1,HC.off)+A(0,0,'#f4f7f8','gf8');for(let i=1;i<4;i++)q+=tk(HA.f0+(HA.f1-HA.f0)*i/4);const [fx,fy]=gP(cx,cy,R+(w?13:15),HA.f1).split(' '),[ex,ey]=gP(cx,cy,R+(w?13:15),HA.f0).split(' ');q+=gT('',fx,+fy+4,w?11:13,'','middle','F',M)+gT('',ex,+ey+4,w?11:13,'','middle','E',M)+`<g transform="translate(${cx+R-(w?28:35)} ${by0-7}) scale(${s})" fill="none" stroke="#9aa3a8" stroke-width="1.6"><path d="M0 14V0H9V14M-2 14H11M2 3H7V6H2ZM9 7H12V11Q14 13 15 11V4L12 1"/></g>`}
+ q+=`<g transform="translate(${out?cx-(R+(w?13:20))*.866-9:cx-R+(w?14:17)} ${out?cy+(R+20)*.5-5:by0-5}) scale(${s})" fill="none" stroke="#9aa3a8" stroke-width="1.6"><path d="M0 0H18V11H0ZM3 0V-3H6V0M12 0V-3H15V0"/></g>`;
+ if(!ev){q+=A(HA.f0,HA.f1,HC.off)+A(0,0,'#f4f7f8','gf8');for(let i=1;i<4;i++)q+=tk(HA.f0+(HA.f1-HA.f0)*i/4);const [fx,fy]=gP(cx,cy,R+(w?13:15),HA.f1).split(' '),[ex,ey]=gP(cx,cy,R+(w?13:15),HA.f0).split(' ');q+=gT('',fx,+fy+4,w?11:13,'','middle','F',M)+gT('',ex,+ey+4,w?11:13,'','middle','E',M)+`<g transform="translate(${out?cx+(R+20)*.866-5:cx+R-(w?28:35)} ${out?cy+(R+20)*.5-7:by0-7}) scale(${s})" fill="none" stroke="#9aa3a8" stroke-width="1.6"><path d="M0 14V0H9V14M-2 14H11M2 3H7V6H2ZM9 7H12V11Q14 13 15 11V4L12 1"/></g>`}
  q+=`<path d="${hD(cx,cy,R,130,50)}" fill="none" stroke="#30363a" stroke-width="${w?3:3.5}" stroke-linecap="round"/><path id="ghq" fill="none" stroke-linecap="round" opacity=".28"/><path id="ghb" fill="none" stroke-width="${w?5:6}" stroke-linecap="round"/>`;
+ return q}
+function grBuild(w,ev){const c=w?0:Math.max(0,Math.min(1,(800-400*innerHeight/innerWidth)/148)),mv=d=>w?'':`</g><g transform="translate(0 ${(-d*c).toFixed(1)})">`,W=w?800:400,H=w?340:800-148*c,cx=w?400:200,I='#fff',M='#a9b1b6';let q='';
+ const cy=w?152:252,R=w?124:158,bw=w?14:17,n=14,x0=cx-n*bw/2,y0=w?106:216;
+ q+=hArcs(cx,cy,R,w,ev);
  q+=gT('ggr',cx+R*.93,cy-R*.62,w?30:36,'','middle','',I)+gT('gv',cx,cy-R*.17,w?56:74,'','middle','',I)+gT('',cx,cy-R*.02,w?11:14,'','middle','公里／時',M);
  q+=gT('gk',cx,cy+R*.37,w?38:50,'','middle','',I)+gT('',cx,cy+R*.5,w?11:14,'','middle',gtHv?'轉速':'千瓦',M)+gT('gr',cx-4,cy+R*.71,w?15:19,'','end','',I)+gT('',cx+3,cy+R*.71,w?10:12,'','start',gtHv?'電池千瓦':(ev?'馬達':'引擎')+'轉速',M);
  q+=w?'':'<g>'+mv(12);const bx=w?70:16,by=w?124:448,rh=w?31:36,bl=w?84:66;[ev?'車內':'水溫',ev?'車外':'機油','電池','電瓶'].forEach((t,i)=>{const y=by+i*rh;q+=gT('',bx,y,13,'','start',t,M)+`<rect x="${bx+34}" y="${y-8}" width="${bl}" height="5" fill="#3a4147"/><rect id="gb${i}" x="${bx+34}" y="${y-8}" width="0" height="5" fill="#d8c09a"/><path d="M${bx+34} ${y+1}H${bx+34+bl*.78}" stroke="#8d959a"/><path d="M${bx+34+bl*.78} ${y+1}H${bx+34+bl}" stroke="#e0212e" stroke-width="1.6"/>`+gT('gc'+i,bx+34+bl+(w?56:58),y,w?17:18,'','end','',I)});
@@ -463,12 +467,14 @@ function grBuild(w,ev){const c=w?0:Math.max(0,Math.min(1,(800-400*innerHeight/in
  else{q+=mv(60);bar('gz0',16,636,l,'電量','#3be07a');q+=gT('gs1',384,636,20,'','end','',I);if(!ev){bar('gz1',16,684,l,'剩餘汽油','#fff');q+=gT('gu',384,684,20,'','end','',I)}
   q+=mv(90)+`<rect x="16" y="738" width="66" height="24" fill="none" stroke="#3be07a" id="gn"/>`+gT('gn1',49,755,15,'','middle','已連線','#3be07a')+gT('',150,756,14,'','end','扭力',M)+gT('gc4',160,756,18,'','start','',I)+gT('',300,756,14,'','end','最大',M)+gT('gc5',310,756,18,'','start','',I)+'</g>'}
  $('gsv').setAttribute('viewBox',`0 ${(34*c).toFixed(1)} ${W} ${H.toFixed(1)}`);$('gsv').innerHTML=gQ(q);gtE.c={};gHd()}
-function grPaint(){const [x,y,r]=gtE.h,h=gtC.h,p=gtC.f,s=socF(gtC.s),D=(i,a,b)=>gS(i,'d',Math.abs(b-a)<.3?'M0 0':hD(x,y,r,a,b)),L=(a,b,t)=>a+(b-a)*t;
+function hPaint(){const [x,y,r]=gtE.h,h=gtC.h,p=gtC.f,s=socF(gtC.s),D=(i,a,b)=>gS(i,'d',Math.abs(b-a)<.3?'M0 0':hD(x,y,r,a,b)),L=(a,b,t)=>a+(b-a)*t;
  D('ghc',HA.z,h<0?L(HA.z,HA.c0,-h):HA.z);D('ghe',HA.z,h>0?L(HA.z,HA.p,Math.min(1,h*2)):HA.z);D('ghp',HA.p,h>.5?L(HA.p,HA.e,h*2-1):HA.p);
  const k=CAR==='prius'?.27:CARS[CAR].ev?0:1;D('gb8',HA.b0,L(HA.b0,HA.b1,Math.min(k,s)));D('gb9',L(HA.b0,HA.b1,k),L(HA.b0,HA.b1,Math.max(k,s)));
- for(const i of ['ghb','ghq']){if(p<-.01){D(i,90+40*-p,90-40*-p);gS(i,'stroke',PC.brk(p))}else gS(i,'d','M0 0')}gS('ghq','stroke-width',(8+14*Math.max(0,-p)).toFixed(0));
+ for(const i of ['ghb','ghq']){if(p<-.01){D(i,90+40*-p,90-40*-p);gS(i,'stroke',PC.brk(p))}else gS(i,'d','M0 0')}gS('ghq','stroke-width',(8+14*Math.max(0,-p)).toFixed(0))}
+function grPaint(){hPaint();
  gS('gz0','width',(gtC.s*gtE.l.l).toFixed(1))}
-function grDraw(ev){{const g=gearOk(),e=$('ggr'),v=g?String(g)[0]:'';if(e.textContent!==v)e.textContent=v;if(!ev){const f=S.fuel==null?0:Math.min(1,S.fuel/(TANK[CAR]||50));gS('gf8','d',f<.01?'M0 0':hD(...gtE.h,HA.f0,HA.f0+(HA.f1-HA.f0)*f))}}{const l=brkLv();gS('gbk','opacity',l);gS('gbg','stroke-width',(6+16*l).toFixed(0))}[[ev?S.cab:S.cool],[ev?S.out:S.oil],[S.tmax],[S.v12]].forEach(([v],i)=>{const [,a,b]=ev&&i<2?[0,-10,50]:GR[i];gS('gb'+i,'width',v==null?0:(Math.max(0,Math.min(1,(v-a)/(b-a)))*gtE.l.bl).toFixed(1))});
+function hDraw(ev){const g=gearOk(),e=$('ggr'),v=g?String(g)[0]:'';if(e.textContent!==v)e.textContent=v;if(!ev){const f=S.fuel==null?0:Math.min(1,S.fuel/(TANK[CAR]||50));gS('gf8','d',f<.01?'M0 0':hD(...gtE.h,HA.f0,HA.f0+(HA.f1-HA.f0)*f))}}
+function grDraw(ev){hDraw(ev);{const l=brkLv();gS('gbk','opacity',l);gS('gbg','stroke-width',(6+16*l).toFixed(0))}[[ev?S.cab:S.cool],[ev?S.out:S.oil],[S.tmax],[S.v12]].forEach(([v],i)=>{const [,a,b]=ev&&i<2?[0,-10,50]:GR[i];gS('gb'+i,'width',v==null?0:(Math.max(0,Math.min(1,(v-a)/(b-a)))*gtE.l.bl).toFixed(1))});
  wheels().forEach((x,i)=>$('gq'+i).textContent=nf(x.t));const on=S.ok&&Date.now()-S.ok<8000;gS('gn','opacity',on?1:.2);gS('gn1','opacity',on?1:.2);if(!ev){$('gu').textContent=S.fuel==null?'--':nf(S.fuel,1)+gL(' 公升');gS('gz1','width',S.fuel==null?0:(Math.min(1,S.fuel/(TANK[CAR]||50))*gtE.l.l).toFixed(1))}}
 function gtBuild(w){const ev=!!CARS[CAR].ev,neo=gtSt==='neo',th=TH[gtSt],sm=th.sm||th,cp=!w&&innerWidth/innerHeight>.53,W=w?800:400,H=w?376:cp?727:800,G=gtE.g=w?{p:[400,200,162],r:[118,142,86],s:[682,142,86]}:cp?{p:[200,250,172],r:[104,498,84],s:[296,498,84]}:{p:[200,258,176],r:[104,530,84],s:[296,530,84]},[cx,cy,R]=G.p,[ax,ay,ar]=G.r,[bx,by,br]=G.s,I='#e9fbff',C=neo?'#6fb9cf':'';
  $('gt3').style.background=th.bg;$('gt3').classList.toggle('neo',neo);if(gtSt==='gr')return grBuild(w,ev);let q='';
@@ -480,7 +486,7 @@ function gtBuild(w){const ev=!!CARS[CAR].ev,neo=gtSt==='neo',th=TH[gtSt],sm=th.s
   q+=gT('gv',cx,cy+R*.17,R*.56,'i','middle','',I)+gT('',cx,cy+R*.33,R*.09,'','middle','公里／時',C)+gT('gk',cx,cy+R*.6,R*.17,'i','middle','','#35e6ff')+gT('',cx,cy+R*.73,R*.075,'','middle',gtHv?'引擎轉速':'電池功率（千瓦）',C)}
  else q+=(gtHv?gDial('p',cx,cy,R,0,6,1,.25,v=>v,[[5,6,'#e0212e']],R*.15,th,'a'):gDial('p',cx,cy,R,-60,120,30,6,v=>v,[[-60,0,th.rg],[100,120,'#e0212e']],R*.115,th,'a'))+gT('',cx,cy-R*.3,R*.08,'','middle',gtHv?'引擎轉速（千轉）':'電池功率（千瓦）',th.mu)+gNd('p',cx,cy,R,th)
   +`<rect x="${cx-R*.3}" y="${cy+R*.2}" width="${R*.6}" height="${R*.36}" rx="8" fill="#050506" stroke="#2c2e32"/>`+gT('gv',cx,cy+R*.5,R*.33,'i')+gT('',cx,cy+R*.67,R*.08,'','middle','公里／時',th.mu)+gT('gk',cx,cy+R*.86,R*.13,'i','middle','',th.ink);
- q+=gRg(cx,cy,R+7.5);
+ q+=neo?gRg(cx,cy,R+7.5):hArcs(cx,cy,R+9,w,ev,1)+gT('ggr',cx+R*1.02,cy-R*.66,w?30:34,'','middle','','#fff');
  const mk=(k,x,y,r,lo,hi,maj,min,z,id,n)=>q+=(neo?gT(id,x,y+r*.12,r*.36,'i','middle','',I):gDial(k,x,y,r,lo,hi,maj,min,v=>v,[z],r*.17,sm,'b')+gNd(k,x,y,r,sm)+gT(id,x,y+r*.5,r*.23,'i','middle','',sm.ink))+gT('',x,y+r*(neo?.38:.75),r*.13,'','middle',n,neo?C:sm.mu);
  ev?mk('r',ax,ay,ar,0,16,4,1,[14,16,'#e0212e'],'gr','馬達轉速'):gtHv?mk('r',ax,ay,ar,-60,120,60,15,[-60,0,'#22b46e'],'gr','電池千瓦'):mk('r',ax,ay,ar,0,6,1,.5,[5,6,'#e0212e'],'gr','引擎轉速');mk('s',bx,by,br,0,100,25,5,[0,15,'#e0212e'],'gs1','電量 %');
  const cell=(x,y,cw,h,id,n)=>q+=`<rect x="${x}" y="${y}" width="${cw-6}" height="${h}" rx="7" fill="#08090c" fill-opacity=".82" stroke="${th.ce}"/>`+(h<45?gT('',x+8,y+h*.63,11,'m','start',n)+gT(id,x+cw-13,y+h*.68,id==='gc4'?14:17,'i','end'):gT('',x+8,y+15,11,'m','start',n)+gT(id,x+cw-14,y+41,21,'i','end'));
@@ -493,7 +499,7 @@ function gtPaint(){if(gtSt==='gr')return grPaint();const G=gtE.g,neo=gtSt==='neo
   if(!neo){gS('gn'+k,'transform',`rotate(${gA(f).toFixed(1)} ${x} ${y})`);continue}
   const n=k==='p'?54:30,z=k===(gtHv?'r':'p')?1/3:0,lo=Math.min(z,f),hi=Math.max(z,f),rg=z>0&&f<z;for(let i=0;i<n;i++){const m=(i+.5)/n,on=m>lo&&m<hi;gS('gs'+k+i,'stroke',!on?'#0c2733':rg?'#1effa0':k==='s'?(f<.15?'#ff2278':'#1effc0'):gHue((m-z)/(1-z)))}
   gS('gg'+k,'d',hi-lo>.004?gD(x,y,+(r*(k==='p'?.88:.86)).toFixed(1),lo,hi):'M0 0');gS('gg'+k,'stroke',rg?'#1effa0':k==='s'?'#1effc0':gHue(Math.max(0,(f-z)/(1-z))))}
- gRp();
+ neo?gRp():hPaint();
  const n=Math.round(gtHv?gtC.p*15:gtC.p>=1/3?(gtC.p-1/3)*180/100*15:-(1/3-gtC.p)*180/50*15);for(let i=0;i<15;i++)gS('gl'+i,'fill',n>0&&i<n?(neo?gHue(i/14):i<6?'#22d36b':i<11?'#ffd21f':'#ff2b38'):n<0&&i>=15+n?'#22b8ff':'#1c1d20')}
 function gtTick(t){gtRaf=0;if(!gtOn)return;gtRaf=requestAnimationFrame(gtTick);if(t-gtL<30)return;const raw=t-gtL,dt=Math.min(200,raw);gtL=t;if(raw<1000){gtSlow=gtSlow*.95+raw*.05;if(gtSlow>85)$('gt3').classList.add('lite')}const sw=t<gtSw,still=matchMedia('(prefers-reduced-motion:reduce)').matches,e=still?1:1-Math.exp(-dt/(sw?150:180));
  for(const k in gtT){const g=sw&&!still&&k!=='f'?1:gtT[k];gtC[k]+=(g-gtC[k])*e;if(Math.abs(g-gtC[k])<.0005)gtC[k]=g}gtPaint()}
@@ -504,7 +510,7 @@ function gtDraw(kw){const w=innerWidth>innerHeight,k=CAR+w+gtSt+gtEn+gtHv+(inner
  if(gtSt==='neo'){const v=S.spd??0,b=v<1?0:v<30?1:v<60?2:v<90?3:4;if(b!==gtE.w){gtE.w=b;$('gw').style.animationDuration=[14,5,2.6,1.5,.9][b]+'s'}}
  const u=(v,d,x)=>v==null?'--':nf(v,d)+x,C='°C';t('gc0',ev?u(S.cab,0,C):u(S.cool,0,C));t('gc1',ev?u(S.out,0,C):u(S.oil,0,C));t('gc2',u(S.tmax,0,C));t('gc3',u(S.v12,1,gL('伏')));t('gc4',u(S.tq,0,gL('牛米')));t('gc5',u(gtMax,0,gL('千瓦')));wheels().forEach((x,i)=>t('gw'+i,x.p==null?'--':nf(x.p*6.89476)));
  {const m=$('gm'),x=[S.md,gearOk(),...sgWarn()].filter(Boolean).join(' · ');m.hidden=!x;if(x){t('gm',x);m.style.left=$('gy').offsetLeft+$('gy').offsetWidth+8+'px';m.style.color={EV:'#3be07a',HV:'#8f9bff',CHG:'#ffc63a'}[S.md]||'#ddd'}}
- if(gtSt==='gr')grDraw(ev);if(!gtRaf)gtRaf=requestAnimationFrame(gtTick)}
+ if(gtSt==='gr')grDraw(ev);else if(gtSt==='fer')hDraw(ev);if(!gtRaf)gtRaf=requestAnimationFrame(gtTick)}
 const gtGo=()=>{gtC.p=gtC.r=gtC.s=gtC.f=gtC.h=0;gtSw=performance.now()+950;draw()}; // 掃錶
 function gtSet(on){gtOn=on;$('gt3').hidden=!on;if(APP)Native.full(on);else if(on)document.documentElement.requestFullscreen?.().catch(()=>{});else if(document.fullscreenElement)document.exitFullscreen();on?gtGo():draw()}
 /* 煞車燈推估：四輪輪速算減速度，和法規門檻比；讀不到真正的燈號 */
