@@ -46,7 +46,8 @@ pre{background:var(--pl);border-radius:12px;padding:12px;font-size:13px;white-sp
 #al td:last-child b{overflow-wrap:anywhere}#al summary{font-weight:700;padding:12px 0;font-size:17px}#al td{padding:9px 3px}#al td b{font-size:18px}.ac{color:var(--mu);font-weight:400;font-size:14px}#al tr.old{opacity:.45}#al tr.hot b{animation:hot 1.6s}@keyframes hot{0%{color:#ffc43f}70%{color:#ffc43f}}
 #vl summary{font-weight:700;padding:12px 0;font-size:17px}#s7 td:nth-child(n+2),#s7 th:nth-child(n+2){text-align:left;padding-left:8px}#s7 td:first-child{width:42%}#s7 td b{color:var(--hi)}#s7 td i{color:var(--mu);font-style:normal}#s7 small{display:block;color:var(--mu);font-size:12px;margin-top:2px}
 #pip{position:fixed;inset:0;z-index:90;background:#070f12;display:grid;grid-template-rows:auto 1fr auto auto;padding:3vw 5vw 4vw;font-variant-numeric:tabular-nums;line-height:1}#pip[hidden]{display:none}#pip div{display:flex;justify-content:space-between;align-items:center;font-size:11vw;font-weight:700}#pip small{font-size:7vw;font-weight:500;color:var(--mu);margin-left:1.5vw}#pip #pk{justify-content:center;align-items:baseline;align-content:center;font-size:27vw;align-self:center}#pip #pk small{font-size:10vw}#pip i{position:relative;height:5vw;background:#20343a;border-radius:3vw;overflow:hidden;margin:1vw 0 3vw}#pip u{position:absolute;top:0;bottom:0}
-</style></head><body><div id="pip" hidden><div><span id="pm"></span><span id="ps"></span></div><div id="pk"></div><i><u id="pb"></u></i><div><span id="pv"></span><span id="pr"></span></div></div>
+#dmf{position:fixed;inset:0;z-index:70;pointer-events:none;display:flex;align-items:center;justify-content:center;opacity:0;color:var(--dc);box-shadow:inset 0 0 0 4px var(--dc),inset 0 0 90px var(--dc)}#dmf b{font:italic 800 clamp(44px,15vw,92px)/1.1 system-ui,sans-serif;letter-spacing:.03em;padding:.1em .45em;border-radius:.3em;background:rgba(5,10,12,.86)}#dmf.go{animation:dmf 1.5s ease-out}@keyframes dmf{0%{opacity:0}12%,60%{opacity:1}100%{opacity:0}}#gmf{position:absolute;inset:0;pointer-events:none;box-shadow:inset 0 0 0 3px var(--dc),inset 0 0 46px -8px var(--dc)}#gmf[hidden]{display:none}
+</style></head><body><div id="dmf" aria-hidden="true"><b></b></div><div id="pip" hidden><div><span id="pm"></span><span id="ps"></span></div><div id="pk"></div><i><u id="pb"></u></i><div><span id="pv"></span><span id="pr"></span></div></div>
 <header><h1>OBD 車輛儀表</h1><button id="demo">模擬</button><button id="con" class="p">連線</button></header>
 <div id="car" role="radiogroup" aria-label="選擇車輛"></div>
 <main>
@@ -108,7 +109,7 @@ pre{background:var(--pl);border-radius:12px;padding:12px;font-size:13px;white-sp
 <p class="n">Toyota、Prius 是豐田汽車的商標。本程式與豐田汽車無關，未經其認可。數值僅供參考，不能取代原廠檢修。</p></details></section>
 </main>
 <nav role="tablist"></nav>
-<div id="gt3" role="dialog" aria-label="跑車儀表" hidden><svg id="gsv"></svg><button id="gy"></button><span id="gm" hidden></span><button id="gz"></button><div id="gt4" role="status" hidden></div><button id="gx" aria-label="關閉跑車儀表">✕</button></div>
+<div id="gt3" role="dialog" aria-label="跑車儀表" hidden><svg id="gsv"></svg><i id="gmf" hidden></i><button id="gy"></button><span id="gm" hidden></span><button id="gz"></button><div id="gt4" role="status" hidden></div><button id="gx" aria-label="關閉跑車儀表">✕</button></div>
 <script>
 "use strict";
 /*CORE*/
@@ -550,7 +551,7 @@ function gtDraw(kw){const w=innerWidth>innerHeight,k=CAR+w+gtSt+gtEn+gtHv+(inner
  t('gv',nf(S.spd));t('gk',gtHv?nf(r)+(gtSt==='fer'?gL(' 轉'):''):gtSt==='gr'||gtSt==='gt'?nf(kw):gtSt==='neo'?nf(kw,1):nf(kw,1)+gL(' 千瓦'));t('gr',nf(gtHv?kw:r));t('gs1',nf(S.soc)+((gtSt==='gr'||gtSt==='gt')&&S.soc!=null?'%':''));
  if(gtSt==='neo'){const v=S.spd??0,b=v<1?0:v<30?1:v<60?2:v<90?3:4;if(b!==gtE.w){gtE.w=b;$('gw').style.animationDuration=[14,5,2.6,1.5,.9][b]+'s'}}
  const u=(v,d,x)=>v==null?'--':nf(v,d)+x,C='°C';t('gc0',ev?u(S.cab,0,C):u(S.cool,0,C));t('gc1',ev?u(S.out,0,C):u(S.oil,0,C));t('gc2',u(S.tmax,0,C));t('gc3',u(S.v12,1,gL('伏')));t('gc4',u(S.tq,0,gL('牛米')));t('gc5',u(gtMax,0,gL('千瓦')));wheels().forEach((x,i)=>t('gw'+i,x.p==null?'--':nf(x.p*6.89476)));
- {const m=$('gm'),x=[S.md,gearOk(),...sgWarn()].filter(Boolean).join(' · ');m.hidden=!x;if(x){t('gm',x);m.style.left=$('gy').offsetLeft+$('gy').offsetWidth+8+'px';m.style.color={EV:'#3be07a',HV:'#8f9bff',CHG:'#ffc63a'}[S.md]||'#ddd'}}
+ {const m=$('gm'),d=drvM(),y=[S.md,gearOk(),...sgWarn()].filter(Boolean).join(' · '),x=y+d,F=$('gmf');F.hidden=!d;if(d)F.style.setProperty('--dc',DC[d]);m.hidden=!x;if(x){if(m.dataset.x!==x){m.dataset.x=x;m.textContent=d?(y?y.replace(/ · /g,'·')+'·':''):y;m.style.fontSize=d?'12.5px':'';m.style.padding=d?'4px 7px':'';if(d){const z=document.createElement('span');z.textContent=d.toUpperCase();z.style.color=DC[d];m.append(z)}}m.style.left=$('gy').offsetLeft+$('gy').offsetWidth+8+'px';m.style.color={EV:'#3be07a',HV:'#8f9bff',CHG:'#ffc63a'}[S.md]||'#ddd'}}
  if(gtSt==='gr'||gtSt==='gt')grDraw(ev);else if(gtSt==='fer')hDraw(ev);if(!gtRaf)gtRaf=requestAnimationFrame(gtTick)}
 const gtGo=()=>{gtC.p=gtC.r=gtC.s=gtC.f=gtC.h=0;gtSw=performance.now()+950;draw()}; // 掃錶
 function gtSet(on){gtOn=on;$('gt3').hidden=!on;if(APP)Native.full(on);else if(on)document.documentElement.requestFullscreen?.().catch(()=>{});else if(document.fullscreenElement)document.exitFullscreen();on?gtGo():draw()}
@@ -730,11 +731,11 @@ function evDraw(){evLoad();const C=CARS[CAR];$('eb').hidden=!!C.ev;if(C.ev)retur
  $('ev').innerHTML=h}
 // 浮動視窗（安卓子母畫面）：只畫功率、時速、電量、引擎轉速
 let pipOn=false;function pipDraw(){const kw=evKw(),h=(i,v,u)=>{const x=v+(u?'<small>'+u+'</small>':'');if($(i).innerHTML!==x)$(i).innerHTML=x},m=S.md||'',o=kw>.05,c=kw==null||Math.abs(kw)<=.05?'#f1f5f3':o?'#ffc43d':'#4ce0c0',f=kw==null?0:Math.min(1,o?kw/120:-kw/60);
- h('pm',m||(S.ok?'':'未連線'));$('pm').style.color=m&&MN[m]?MN[m][0]:'';h('ps',nf(S.soc),'%');h('pk',kw==null?'--':(kw<-.05?'−':'')+Math.abs(kw).toFixed(1),'kW');$('pk').style.color=c;const b=$('pb').style;b.background=c;b.left=(o?33.3:33.3-f*33.3)+'%';b.width=f*(o?66.7:33.3)+'%';h('pv',nf(S.spd),'km/h');h('pr',S.erpm>0?nf(S.erpm):'',S.erpm>0?'轉':'')}
+ const d=drvM();h('pm',m||(S.ok?'':'未連線'),d&&`<span style="color:${DC[d]};font-weight:800">${d.toUpperCase()}</span>`);$('pip').style.boxShadow=d?'inset 0 0 0 1.6vw '+DC[d]:'';$('pm').style.color=m&&MN[m]?MN[m][0]:'';h('ps',nf(S.soc),'%');h('pk',kw==null?'--':(kw<-.05?'−':'')+Math.abs(kw).toFixed(1),'kW');$('pk').style.color=c;const b=$('pb').style;b.background=c;b.left=(o?33.3:33.3-f*33.3)+'%';b.width=f*(o?66.7:33.3)+'%';h('pv',nf(S.spd),'km/h');h('pr',S.erpm>0?nf(S.erpm):'',S.erpm>0?'轉':'')}
 window.__pip=on=>{pipOn=on;$('pip').hidden=!on;draw()};
 function draw(){if(pipOn)return pipDraw();if(tab===6)return aDraw();
  const a=S.a==null?null:(inv?-S.a:S.a),kw=a==null||S.v==null?null:S.v*a/1000;
- brkUp();gtMode();if(gtOn)return gtDraw(kw);
+ brkUp();gtMode();dmFlash();if(gtOn)return gtDraw(kw);
  if(tab===5){tpDraw();evDraw()}if(tab===3)hbDraw();if(tab===0){drawSport(kw);lampDraw(kw);$('cv').classList.toggle('bk',brk);$('cv').style.setProperty('--bl',brkLv());drawCar(kw,kw!=null&&kw>.15,kw!=null&&kw<-.15);const c=CARS[CAR];
   $('g0').innerHTML=tile([...(CAR==='prius'?[['行駛模式',S.md??'--',''],['檔位',gearOk()??'--','']]:[]),...sgTiles(),['大電池電壓',nf(S.v),'V'],['大電池電流',nf(a,1),'A'],['馬達轉速',nf(S.rpm),'rpm'],[SH[CAR].rm?'前／後馬達扭力':'馬達扭力',nf(S.tq)+(SH[CAR].rm?'／'+nf(S.rtq):''),'Nm'],...(c.ev?[]:[['引擎轉速（推定）',nf(S.erpm),'rpm'],['冷卻液溫度',nf(S.cool),'°C'],['進氣溫度',nf(S.iat),'°C'],['機油溫度',nf(S.oil),'°C']]),...(c.ev?[['車內溫度',nf(S.cab,1),'°C'],['車外溫度',nf(S.out,1),'°C'],['方向盤角度',nf(S.ang),'°']]:[['空調耗電',nf(S.ac,1),'kW']])])}
  if(tab===1){const c=S.cells;if(c){const lo=Math.min(...c),hi=Math.max(...c);$('cs').textContent=`最高 ${hi.toFixed(3)} V，最低 ${lo.toFixed(3)} V（第 ${c.indexOf(lo)+1} 顆），相差 ${((hi-lo)*1000).toFixed(0)} mV`;
@@ -810,8 +811,11 @@ const SHC={};
 let cvKey='';
 // 行駛模式的車身顏色：EV 綠（原色）、HV 藍紫、CHG 橘黃
 const MN={EV:['#35e0a1','純電'],HV:['#8f9bff','油電'],CHG:['#ffb52e','引擎充電']},DC={Normal:'#7fd0ff',Eco:'#4be38a',Sport:'#ff4b4b'},MC={HV:{'35e0a1':'#8f9bff','1fbf86':'#5a68e0','2b8f73':'#4a57b0','0b3a2e':'#171d4a','0c3a2e':'#1a2052','0a1f1c':'#10132c','2f8f72':'#5562c4','071513':'#0a0c1c'},CHG:{'35e0a1':'#ffb52e','1fbf86':'#c98412','2b8f73':'#8a6420','0b3a2e':'#3a2708','0c3a2e':'#422d0a','0a1f1c':'#21180a','2f8f72':'#a87420','071513':'#171006'}};
+// 駕駛模式：車上找到訊號才有；模擬時每 7 秒換一種，給人看效果
+const drvM=()=>CAR!=='prius'?'':simT&&io?.dm==null?['Normal','Eco','Sport'][Math.floor(Date.now()/7000)%3]:SG.mode&&S.sg?.mode!=null?SGT.mode[1][S.sg.mode]||'':'';
+let dmLast='';function dmFlash(){const m=drvM();if(!m||m===dmLast)return;const f=dmLast&&(gtOn||tab===0),e=$('dmf');dmLast=m;if(!f)return;e.style.setProperty('--dc',DC[m]);e.firstChild.textContent=m.toUpperCase();e.classList.remove('go');void e.offsetWidth;e.classList.add('go')}
 function drawCar(kw,out,inn){
- const c=CARS[CAR],s=SHC[CAR]??=shape(CAR),stl=S.spd!=null&&S.spd<1,plug=inn&&stl&&!!s.chg,rq=S.rtq==null?0:S.rtq>2?1:S.rtq<-2?-1:0,md=CAR==='prius'&&!plug&&S.md||'',mk=MC[md],dn=CAR==='prius'&&SG.mode&&S.sg?.mode!=null?SGT.mode[1][S.sg.mode]||'':'',dc=DC[dn],tint=x=>mk?x.replace(/#(35e0a1|1fbf86|2b8f73|0b3a2e|0c3a2e|0a1f1c|2f8f72|071513)/g,(z,h)=>mk[h]||z):x,key=CAR+(out?1:inn?2:0)+(S.dc>0.5)+plug+rq+md+dn,cv=$('cv'),Y='#ffc43d',T=(id,x,y,o='')=>`<text id="${id}" x="${x}" y="${y}" ${o}></text>`;
+ const c=CARS[CAR],s=SHC[CAR]??=shape(CAR),stl=S.spd!=null&&S.spd<1,plug=inn&&stl&&!!s.chg,rq=S.rtq==null?0:S.rtq>2?1:S.rtq<-2?-1:0,md=CAR==='prius'&&!plug&&S.md||'',mk=MC[md],dn=drvM(),dc=DC[dn],tint=x=>mk?x.replace(/#(35e0a1|1fbf86|2b8f73|0b3a2e|0c3a2e|0a1f1c|2f8f72|071513)/g,(z,h)=>mk[h]||z):x,key=CAR+(out?1:inn?2:0)+(S.dc>0.5)+plug+rq+md+dn,cv=$('cv'),Y='#ffc43d',T=(id,x,y,o='')=>`<text id="${id}" x="${x}" y="${y}" ${o}></text>`;
  if(key!==cvKey){cvKey=key;const col=out?Y:inn?'#4ce0c0':'#6d858b';
   const flow=(d,k,co)=>d?`<path d="${d}" fill="none" stroke="${co}" stroke-width="13" opacity=".16" stroke-linecap="round"/><path d="${d}" fill="none" stroke="${co}" stroke-width="5" opacity=".75" stroke-linecap="round"/><path class="${k}" d="${d}" fill="none" stroke="#fffbe8" stroke-width="3" stroke-linecap="round" stroke-dasharray="5 15"/>`:'';
   // 標籤：左上＝右後、左＝右前、下＝左前、右＝左後（車頭朝左下）
@@ -960,10 +964,10 @@ function dmFind(C,N){const o=[];for(const k of C[C.length-1].keys()){const q=C.m
   for(let i=0;i<q[0][0].length;i++){let m=255;q.forEach(([a,b],j)=>{m&=~(a[i]^b[i]);if(j>=N)m&=~(a[i]^q[j%N][0][i])});let c=0;for(const x of q.slice(1,N))c|=x[0][i]^q[0][0][i];m&=c;const v=q.slice(0,N).map(x=>x[0][i]&m),r=new Set(v).size;if(r>1)o.push({k,i,m,v,r})}}
  return o.sort((a,b)=>b.r-a.r)}
 const x2=v=>v.toString(16).padStart(2,'0').toUpperCase(),sgSave=()=>{if(!(io instanceof Sim))store.set('sg',SG)};
-async function sgGet(n){const K=Object.keys(SG).filter(k=>SGT[k]&&!(sgBad[k]>4));if(CAR!=='prius'||!K.length||n%3)return;const k=K[n/3%K.length],q=SG[k],[h,c]=q.k.split(' ');let j=null;
+async function sgGet(n){const K=Object.keys(SG).filter(k=>SGT[k]&&!(sgBad[k]>4));if(CAR!=='prius'||!K.length||n%3)return;const m=n/3,O=K.filter(k=>k!=='mode'),D=O.length<K.length,k=D&&(!O.length||m%2===0)?'mode':O[(D?m>>1:m)%O.length],q=SG[k],[h,c]=q.k.split(' ');let j=null;
  try{const b=await elm.all(h,c);j=q.v.indexOf(b[q.i]&q.m);if(j<0)j=null;sgBad[k]=0}catch{sgBad[k]=(sgBad[k]||0)+1}S.sg={...S.sg,[k]:j}}
 const sgTiles=()=>CAR==='prius'?Object.keys(SG).filter(k=>SGT[k]).map(k=>{const j=S.sg?.[k];return [SGT[k][0],j==null?'--':SGT[k][1][j],'']}):[];
-const sgWarn=()=>CAR==='prius'&&S.sg?Object.keys(S.sg).filter(k=>SG[k]&&S.sg[k]!=null).map(k=>k==='mode'?SGT.mode[1][S.sg[k]]:SGT[k][1]===OC&&S.sg[k]===1?SGT[k][0]+'開':'').filter(Boolean):[];
+const sgWarn=()=>CAR==='prius'&&S.sg?Object.keys(S.sg).filter(k=>SG[k]&&S.sg[k]!=null).map(k=>SGT[k][1]===OC&&S.sg[k]===1?SGT[k][0]+'開':'').filter(Boolean):[];
 $('da').innerHTML=Object.keys(SGT).map(k=>`<option value="${k}">${SGT[k][0]}</option>`).join('');$('da').onchange=e=>{dmA=e.target.value;dmReset();$('dm').textContent=''};
 $('dz').onclick=()=>{SG={};sgSave();delete S.sg;$('dm').textContent='已移除加到畫面的項目。';draw()};
 $('dx').onclick=async()=>{try{await clip(dmT);$('dm').textContent='已複製。'}catch{$('dm').textContent='無法自動複製，請截圖。'}};
