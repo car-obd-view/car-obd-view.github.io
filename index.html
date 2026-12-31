@@ -790,22 +790,29 @@ function tpDraw(){const C=CARS[CAR];$('tpb').hidden=!!C.ev;$('tpv').hidden=!C.ev
 const NOM={prius:51};let qs=null,rl=null,rr=[],hbq='';
 const hbGet=()=>store.get('hb_'+CAR,{}),hbPut=o=>{if(!simT)store.set('hb_'+CAR,{...hbGet(),...o});else simH={...simH,...o}};let simH={};
 const amp=()=>S.a==null?null:inv?-S.a:S.a;
-// 容量＝電量每變 1% 實際流過多少 Ah，電量變化滿 20% 才算
-function capAdd(now){const a=amp(),s=S.soc;if(a==null||s==null){qs=null;return}
- if(!qs||now-qs.t>5000){qs={t:now,a,s,q:0};return}
- qs.q+=(a+qs.a)/2*(now-qs.t)/36e5;qs.t=now;qs.a=a;const d=qs.s-s;
- if(Math.abs(d)>=20&&d*qs.q>0){const c=qs.q/d*100;if(c>1&&c<200)hbPut({cap:{d:today(),c,p:Math.abs(d)}})}}
+// 容量＝電量每變 1% 實際流過多少 Ah。分段累積並存檔，跨趟相加滿 20% 就算；電量回頭或中斷期間變動就另開一段，滿 4% 的段才計入
+let qk='',qw=0;
+function capNew(s){return {s0:s,s,q:0,x:s,xq:0}}
+function capEnd(){const g=qs.g,d=g.s0-g.x;if(Math.abs(d)>=4&&d*g.xq>0){qs.D+=Math.abs(d);qs.Q+=Math.abs(g.xq);qs.n++;if(qs.D>120){qs.D/=2;qs.Q/=2;qs.n/=2}}}
+function capSum(){if(!qs)return {D:0,Q:0,n:0};const g=qs.g,d=g?g.s0-g.x:0,k=g&&Math.abs(d)>=4&&d*g.xq>0;return {D:qs.D+(k?Math.abs(d):0),Q:qs.Q+(k?Math.abs(g.xq):0),n:qs.n+(k?1:0),w:qs.D+Math.abs(d)}}
+function capAdd(now){const a=amp(),s=S.soc,key=CAR+simT;if(qk!==key){qk=key;const o=simT?null:store.get('cap_'+CAR,null);qs=o&&o.g?o:{D:0,Q:0,n:0,g:null,t:0,a:null}}
+ if(a==null||s==null)return;const g=qs.g;
+ if(!g)qs.g=capNew(s);else if(now-qs.t>5000||now<qs.t){if(Math.abs(s-g.s)>.8){capEnd();qs.g=capNew(s)}}
+ else{g.q+=(a+qs.a)/2*(now-qs.t)/36e5;g.s=s;const d=g.s0-s,m=g.s0-g.x;
+  if(Math.abs(d)>Math.abs(m)){g.x=s;g.xq=g.q}else if(Math.abs(g.x-s)>=3){capEnd();const r=g.q-g.xq;qs.g={s0:g.x,s,q:r,x:s,xq:r}}}
+ qs.t=now;qs.a=a;const c=capSum();if(c.D>=20){const v=c.Q/c.D*100;if(v>1&&v<200)hbPut({cap:{d:today(),c:v,p:c.D,n:c.n}})}
+ if(!simT&&now-qw>1e4){qw=now;store.set('cap_'+CAR,qs)}}
 // 內阻：電流突然改變時，看電壓跟著掉多少
 function resAdd(now){const a=amp();if(rl&&now-rl[0]<2500&&Math.abs(a-rl[2])>=40){const r=(rl[1]-S.v)/(a-rl[2])*1000;if(r>0&&r<1000){rr.push(r);if(rr.length>60)rr.shift();if(rr.length>=10)hbPut({r:{d:today(),v:med(rr),t:S.tmax??null}})}}
  rl=[now,S.v,a]}
 function celAdd(){const a=amp();if(a==null||Math.abs(a)>15||!S.cells?.length)return;hbPut({dv:{d:today(),v:(Math.max(...S.cells)-Math.min(...S.cells))*1000}})}
 function auxAdd(){const v=S.v12,a=S.a12;if(v==null||a==null)return;if(Math.abs(a)<=1.5&&v<13.2&&v>8)hbPut({v0:{d:today(),v}});else if(a>.5&&v>=13.2)hbPut({v1:{d:today(),v}})}
 const AUX=v=>v>=12.6?['良好','gd']:v>=12.4?['尚可','gd']:v>=12.2?['偏低，找時間充電或多開','wn']:['過低，建議檢測','bd'];
-function hbDraw(){const h=simT?simH:hbGet(),n=NOM[CAR],k=JSON.stringify([h,CAR,qs&&Math.round(qs.s-S.soc)]);if(k===hbq)return;hbq=k;
+function hbDraw(){const h=simT?simH:hbGet(),n=NOM[CAR],cw=qk===CAR+simT?capSum():{D:0,w:0},k=JSON.stringify([h,CAR,Math.round(cw.w||0),Math.round(cw.D)]);if(k===hbq)return;hbq=k;
  const p=h.cap&&n?h.cap.c/n*100:null,g=(x,c)=>`<em class="${c}" style="font-style:normal">${x}</em>`;
  const cg=p==null?['還沒算出','']:p>=80?['良好','gd']:p>=70?['有衰退','wn']:['明顯衰退，建議回廠','bd'],dg=!h.dv?['--','']:h.dv.v<=20?['均勻','gd']:h.dv.v<=50?['稍有落差','wn']:['落差大，建議檢測','bd'];
  $('gh').innerHTML=tile([['估計健康度',p==null?'--':'約 '+nf(Math.min(100,p)),p==null?'':'%'],['判斷',g(...cg),''],['推算容量',h.cap?nf(h.cap.c,1):'--',n?'Ah／新車 '+n:'Ah'],['內阻',h.r?nf(h.r.v):'--','mΩ'],['電芯最大差',h.dv?nf(h.dv.v):'--','mV'],['電芯狀況',g(...dg),'']]);
- $('hc').textContent=h.cap?`容量在 ${h.cap.d} 算出，電量變化 ${nf(h.cap.p)}%，誤差約 ±${nf(80/h.cap.p,0)}%。`:`開車或充電時保持連線，電量變化滿 20% 就會算出容量${qs&&S.soc!=null?`（目前 ${nf(Math.abs(qs.s-S.soc))}%）`:''}。`;
+ $('hc').textContent=h.cap?`容量在 ${h.cap.d} 算出，累積電量變化 ${nf(h.cap.p)}%，誤差約 ±${nf(80*Math.sqrt(h.cap.n||1)/h.cap.p,0)}%。會繼續累積，越久越準。`:`已累積 ${nf(Math.min(20,cw.w||0))}%／20%，滿了就會算出健康度。開車或充電時保持連線就會累積，斷線、熄火都會保留，不用一次完成。`;
  const a=h.v0?AUX(h.v0.v):['--',''];$('ga').innerHTML=tile([['沒在充電時的電壓',h.v0?nf(h.v0.v,1):'--','V'],['判斷',g(...a),''],['充電電壓',h.v1?nf(h.v1.v,1):'--','V'],['充電系統',!h.v1?'--':h.v1.v<=15?g('正常','gd'):g('偏高，建議檢測','bd'),'']])}
 /* 時速與耗電：每 10 km/h 一格，累積 [秒, kWh, km] */
 let evc=null,evb={},evl=[],evs=0,evq='';
