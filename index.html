@@ -469,6 +469,8 @@ const $=i=>document.getElementById(i),nf=(v,d=0)=>v==null||!isFinite(v)?'--':v.t
 const store={get(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v));return true}catch{return false}}};
 const v42On=()=>Date.now()-(S.v42T||0)<3e4,vAt=()=>{hist.push([Date.now(),S.v12]);while(hist[0]&&Date.now()-hist[0][0]>6e5)hist.shift()};
 // 即時頁功率弧刻度 [回充, 用電]：停車、一般行駛、大腳油門；超過馬上放大，低於 5 秒才縮回
+// 功率文字：＋用電、−充電，0.15 以內算待機不加號；主畫面、浮動視窗、跑車儀表共用
+const kS=(k,d=1)=>{if(k==null||!isFinite(k))return '--';const a=Math.abs(k),t=a.toFixed(a>=99.95?0:d);return (a<=.15||+t===0?'':k>0?'+':'−')+t};
 const KR=[[5,10],[30,40],[60,120]];let kI=0,kT=0;
 const kwR=(kw,stl)=>{const n=Date.now();let i=stl?0:1;while(i<2&&kw!=null&&(kw>KR[i][1]||-kw>KR[i][0]))i++;if(i>=kI||n-kT>5000){kI=i;kT=n}return KR[kI]};
 const S={},hist=[],trip=[],lines=[],miss={};let elm=null,io=null,tab=0,run=0,recOn=false,inv=store.get('inv',false),wake=null;
@@ -675,7 +677,7 @@ function gtTick(t){gtRaf=0;if(!gtOn)return;gtRaf=requestAnimationFrame(gtTick);i
 function gtDraw(kw){const w=innerWidth>innerHeight,k=CAR+w+gtSt+gtEn+gtHv+(innerWidth/innerHeight).toFixed(2);if(k!==gtLay){gtLay=k;gtBuild(w);gtPaint()}
  const ev=!!CARS[CAR].ev,t=(i,v)=>{const e=$(i);if(e.textContent!==v)e.textContent=v};if(kw!=null&&kw>(gtMax??0))gtMax=kw;
  const r=ev?S.rpm==null?null:Math.abs(S.rpm):S.erpm,cl=v=>Math.max(0,Math.min(1,v));{const P=cl(((kw??0)+60)/180),E=cl((r??0)/(ev?16000:6000));gtT.p=gtHv?E:P;gtT.r=gtHv?P:E}gtT.s=cl((S.soc??0)/100);gtT.f=foot();gtT.h=hsi(kw??0);
- t('gv',nf(S.spd));t('gk',gtHv?nf(r)+(gtSt==='fer'?gL(' 轉'):''):gtSt==='gr'||gtSt==='gt'?nf(kw):gtSt==='neo'?nf(kw,1):nf(kw,1)+gL(' 千瓦'));t('gr',nf(gtHv?kw:r));t('gs1',nf(S.soc)+((gtSt==='gr'||gtSt==='gt')&&S.soc!=null?'%':''));
+ t('gv',nf(S.spd));t('gk',gtHv?nf(r)+(gtSt==='fer'?gL(' 轉'):''):gtSt==='gr'||gtSt==='gt'?kS(kw,0):gtSt==='neo'?kS(kw):kS(kw)+gL(' 千瓦'));t('gr',gtHv?kS(kw,0):nf(r));t('gs1',nf(S.soc)+((gtSt==='gr'||gtSt==='gt')&&S.soc!=null?'%':''));
  if(gtSt==='neo'){const v=S.spd??0,b=v<1?0:v<30?1:v<60?2:v<90?3:4;if(b!==gtE.w){gtE.w=b;$('gw').style.animationDuration=[14,5,2.6,1.5,.9][b]+'s'}}
  const u=(v,d,x)=>v==null?'--':nf(v,d)+x,C='°C';t('gc0',ev?u(S.cab,0,C):u(S.cool,0,C));t('gc1',ev?u(S.out,0,C):u(S.oil,0,C));t('gc2',u(S.tmax,0,C));t('gc3',u(S.v12,1,gL('伏')));t('gc4',u(S.tq,0,gL('牛米')));if(gtE.c&&$('gc5'))t('gc5',u(gtMax,0,gL('千瓦')));if(!ev){t('gu',u(S.fuel,1,gL(' 公升')));$('gu').style.fill=fuC();$('gu').style.fontWeight=fuC()?700:''}wheels().forEach((x,i)=>t('gw'+i,x.p==null?'--':nf(x.p*6.89476)));
  {const m=$('gm'),d=drvM(),y=[S.md,gearOk(),...sgWarn()].filter(Boolean).join(' · '),x=y+d,F=$('gmf');F.hidden=!d;if(d)F.style.setProperty('--dc',DC[d]);m.hidden=!x;if(x){if(m.dataset.x!==x){m.dataset.x=x;m.textContent=d?(y?y.replace(/ · /g,'·')+'·':''):y;m.style.fontSize=d?'12.5px':'';m.style.padding=d?'4px 7px':'';if(d){const z=document.createElement('span');z.textContent=d.toUpperCase();z.style.color=DC[d];m.append(z)}}m.style.left=$('gy').offsetLeft+$('gy').offsetWidth+8+'px';m.style.color={EV:'#3be07a',HV:'#8f9bff',CHG:'#ffc63a'}[S.md]||'#ddd'}}
@@ -964,7 +966,7 @@ function drawCar(kw,out,inn){
   const mc=(q)=>q==null||Math.abs(q)<2?'':q>0?Y:'#4ce0c0',pa=(id,k)=>{const e=$(id);if(!e)return;e.style.filter=k?`drop-shadow(0 0 5px ${k})`:'';e.querySelectorAll('.ln').forEach(x=>x.setAttribute('stroke',k||'#8f8468'))};
   pa('mg2',mc(S.tq));pa('mr2',mc(S.rtq));const run=S.erpm>300,en=$('en');if(en){en.style.opacity=S.erpm==null?.75:run?1:.5;en.style.filter=run?'drop-shadow(0 0 6px #ff8a3c) hue-rotate(0deg)':'';$('le').style.fill=run?'#ff9d57':'';}
   const R=document.querySelectorAll('#cv .rt');[S.tq,S.rtq].forEach((q,i)=>R[i]&&R[i].setAttribute('stroke',mc(q)||'#a9bcc0'))}
- set('kw',kw==null?'--':Math.abs(kw).toFixed(1));$('sp').innerHTML=nf(S.spd)+'<tspan font-size="18" dx="5" style="fill:var(--mu)">km/h</tspan>';set('dir',kw==null?'大電池功率':out?(stl?'輸出・車內用電':'輸出'):inn?(plug?'插電充電':stl?'引擎充電':'減速回充'):'待機');{const r=$('dr'),q=Math.max(112,24+19.5*$('dir').textContent.length);if(r){r.setAttribute('width',q);r.setAttribute('x',180-q/2)}}
+ set('kw',kS(kw));$('kw').setAttribute('font-size',kS(kw).length>4?36:43);$('sp').innerHTML=nf(S.spd)+'<tspan font-size="18" dx="5" style="fill:var(--mu)">km/h</tspan>';set('dir',kw==null?'大電池功率':out?(stl?'輸出・車內用電':'輸出'):inn?(plug?'插電充電':stl?'引擎充電':'減速回充'):'待機');{const r=$('dr'),q=Math.max(112,24+19.5*$('dir').textContent.length);if(r){r.setAttribute('width',q);r.setAttribute('x',180-q/2)}}
  // 弧形功率表：中央 0，右輸出、左回充
  {const p=CARS[CAR].ev?0:foot(),a=Math.PI*.95,z=a+Math.PI*1.1*Math.abs(p),q=x=>[180+62.5*Math.cos(x),92+62.5*Math.sin(x)].map(v=>v.toFixed(1)).join(' ');$('pf').setAttribute('d',Math.abs(p)>.01?`M${q(a)}A62.5 62.5 0 ${z-a>Math.PI?1:0} 1 ${q(z)}`:'');$('pf').setAttribute('stroke',p<0?PC.brk(p):PC.acc)}
  const pa=$('pa'),m=Math.PI*1.5,h=Math.PI*.55,[kn,kx]=kwR(kw,stl);set('k0','−'+kn);set('k1','+'+kx+' kW');if(kw==null||(!out&&!inn))pa.setAttribute('d','');else{const a=m+h*(out?Math.min(1,kw/kx):-Math.min(1,-kw/kn)),q=x=>[180+72*Math.cos(x),92+72*Math.sin(x)].map(v=>v.toFixed(1)).join(' ');pa.setAttribute('d',`M${q(Math.min(a,m))}A72 72 0 0 1 ${q(Math.max(a,m))}`);pa.setAttribute('stroke',out?PC.use:PC.reg)}
