@@ -545,9 +545,10 @@ function acP(){if(S.acc==null||Date.now()-S.accT>=3000)return null;const q=simT?
 let fuM=0,fuN=0;async function fuelGet(){let er;if(fuM&&++fuN%6===0)fuM=0;for(let n=0;n<2;n++){try{if(!fuM){const r=await elm.read('fuel');if(r.fuel!=null)return {...r,fuR:0}}else{const b=await elm.all('7E0','012F');if(b.length>=1)return {fuel:b[0]/255*(TANK[CAR]||50),fuR:1}}er=Error('沒有數值')}catch(e){er=e;if(e.message==='逾時'||/通訊/.test(e.message))throw e}fuM^=1}throw er}
 // 顏色：剩 25% 以下黃、15% 以下紅（自訂門檻，不是原廠警示燈的點）
 const fuC=()=>{const f=S.fuel==null?null:S.fuel/(TANK[CAR]||50);return f==null||f>.25?'':f>.15?'#ffc63a':'#ff5a4d'},fuLow=()=>fuC()==='#ff5a4d';
-// 還能跑多遠：只用這台車自己記錄的油耗（扣掉純電里程，累積滿 3 公升才顯示），往下取 10 公里
-let fkT=0,fkV=null;function fuKm(){if(S.fuel==null)return null;if(simT)return Math.floor(S.fuel*20/10)*10;const now=Date.now();if(now-fkT>2e4){fkT=now;const L=store.get('tl_'+CAR,[]).map(x=>[x.km-x.ek,x.f]);if(tp)L.push([tp.km-tp.ek,tpFuel(tp)]);let k=0,f=0;for(const [a,b] of L)if(b>0){k+=a;f+=b}fkV=f>=3&&k>0?k/f:null}
- return fkV==null?null:Math.floor(S.fuel*fkV/10)*10}
+// 還能跑多遠：先用一般實際油耗當起點（份量 10 公升），再依自己車上的油電里程與用油慢慢修正。油電里程含引擎暫停的路段；用油正負都加，油面晃動才會互相抵銷
+const KML={prius:20,rav4:17};
+function fuRate(){const r=KML[CAR]||18;if(simT)return r;const o=store.get('fk_'+CAR,{k:0,l:0});let k=o.k,l=o.l;if(tp&&tp.eng&&tp.f0!=null&&tp.hk!=null){k+=tp.hk;l+=tp.fu+tp.f0-tp.f1}return Math.max(r*.5,Math.min(r*1.6,(r*10+k)/(10+Math.max(k/r/1.6,l))))}
+const fuKm=()=>S.fuel==null?null:Math.floor(S.fuel*fuRate()/10)*10;
 async function get(k){if((miss[k]||0)>=3)return;
  try{Object.assign(S,await(k==='iat'?iatGet():k==='fuel'?fuelGet():elm.read(k)));if(k==='soc')cgAdd(Date.now());else if(k==='acc')acL();miss[k]=0;S.ok=Date.now();if(k==='fuel')S.fuR||fuelAdd(S.fuel,S.ok);else if(k==='hv')resAdd(S.ok);else if(k==='cells')celAdd();else if(k==='a12')auxAdd();else if(k==='whl')decAdd(S.ok,S.whl);if(k==='spd'&&!CARS[CAR].ev&&((miss.whl||0)>=3||sport&&!lampOn))decAdd(S.ok,S.spd,1);if(sport&&k==='spd')tick(S.ok,S.spd)}
  catch(e){if(e.message==='逾時'||/通訊/.test(e.message)){S.err=(S.err||0)+1}else miss[k]=(miss[k]||0)+1;for(const q in KEYS[k])delete S[KEYS[k][q]];throw e}}
@@ -769,27 +770,28 @@ const tile=a=>a.map(([n,v,u])=>`<div><span>${n}</span><b>${v}</b><small>${u}</sm
 /* 行程：連線後自動累積；距離＝車速積分，電＝電壓×電流積分，油＝油箱讀數前後差 */
 let tp=null,tl=null,fb=[],tps=0,tpq='',simT=false;
 const med=a=>{const b=[...a].sort((x,y)=>x-y),n=b.length;return n?(b[(n-1)>>1]+b[n>>1])/2:null},hm=ms=>{const m=Math.round(ms/6e4);return m>=60?Math.floor(m/60)+' 時 '+m%60+' 分':m+' 分'};
-function tpEnd(){if(tp&&!simT&&tp.km>=.3){const L=store.get('tl_'+CAR,[]);L.push({t:tp.t0,ms:tp.t1-tp.t0,km:+tp.km.toFixed(2),ek:+tp.ek.toFixed(2),o:+tp.o.toFixed(3),i:+tp.i.toFixed(3),f:tpFuel(tp),s0:tp.s0,s1:tp.s1});store.set('tl_'+CAR,L.slice(-300))}
+function tpEnd(){if(tp&&!simT&&tp.km>=.3){const L=store.get('tl_'+CAR,[]);L.push({t:tp.t0,ms:tp.t1-tp.t0,km:+tp.km.toFixed(2),ek:+tp.ek.toFixed(2),o:+tp.o.toFixed(3),i:+tp.i.toFixed(3),f:tpFuel(tp),s0:tp.s0,s1:tp.s1});store.set('tl_'+CAR,L.slice(-300));
+  if(tp.eng&&tp.f0!=null&&tp.hk!=null){const o=store.get('fk_'+CAR,{k:0,l:0});o.k+=tp.hk;o.l+=tp.fu+tp.f0-tp.f1;if(o.l>80){o.k/=2;o.l/=2}store.set('fk_'+CAR,o)}}
  tp=null;tl=null;fb=[];tpq='';if(!simT)store.set('tp_'+CAR,null)}
 function tpInit(sim){simT=sim;tl=null;fb=[];tpq='';if(sim){tp=null;return}
  tp=store.get('tp_'+CAR,null);if(tp&&Date.now()-tp.t1>18e5)tpEnd()}
 function tpStop(){if(simT){tp=null;simT=false}else if(tp)store.set('tp_'+CAR,tp);tl=null;fb=[];qs=null;rl=null;tpq=''}
 // 引擎整趟沒轉就是 0；油面會晃，取最近 5 次的中間值
 function tpFuel(x){if(!x.eng&&x.ek>0)return 0;return x.f0==null?null:Math.max(0,+(x.fu+x.f0-x.f1).toFixed(2))}
-function fuelAdd(v,now){if(!tp||v==null)return;fb.push(v);if(fb.length>5)fb.shift();if(fb.length<5)return;const m=med(fb);
- if(tp.f0==null){tp.f0=tp.f1=tp.fm=m;return}
- if(m>tp.fm+2){tp.fu+=Math.max(0,tp.f0-tp.fm);tp.f0=tp.f1=tp.fm=m;tp.rf=now;return} // 加過油
- if(tp.rf&&now-tp.rf<12e4&&m>tp.f0)tp.f0=tp.fm=m;
- tp.f1=m;tp.fm=Math.min(tp.fm,m)}
+function fuelAdd(v,now){if(!tp||v==null)return;fb.push(v);if(fb.length>5)fb.shift();if(fb.length<5)return;const m=med(fb),q=Array.isArray(tp.fq)?tp.fq:tp.fq=[];
+ if(tp.f0==null){tp.f0=tp.f1=m;q.push(m);return}
+ if(q.length&&m>Math.min(...q)+5){tp.fu+=tp.f0-q[0];tp.f0=tp.f1=m;tp.fq=[m];tp.rf=now;return} // 加過油：突然多 5 公升以上，油面晃動不算
+ if(tp.rf&&now-tp.rf<12e4&&m>tp.f0)tp.f0=m;
+ tp.f1=m;q.push(m);if(q.length>12)q.shift()}
 function tpAdd(now){const v=S.spd,kw=evKw();if(v==null||kw==null){tl=null;return}
- if(!tp)tp={t0:now,t1:now,km:0,ek:0,o:0,i:0,f0:null,f1:null,fm:null,fu:0,eng:false,s0:S.soc??null,s1:null};
+ if(!tp)tp={t0:now,t1:now,km:0,ek:0,o:0,i:0,f0:null,f1:null,fu:0,hk:0,eng:false,s0:S.soc??null,s1:null};
  if(tp.s0==null)tp.s0=S.soc??null;if(S.soc!=null)tp.s1=S.soc;const run=S.erpm>0;if(run)tp.eng=true;
- if(tl&&now-tl[0]<15000){const h=(now-tl[0])/36e5,k=(v+tl[1])/2*h,e=(kw+tl[2])/2*h;tp.km+=k;if(S.erpm===0&&tl[3]===0)tp.ek+=k;if(e>0)tp.o+=e;else tp.i-=e}
+ if(tl&&now-tl[0]<15000){const h=(now-tl[0])/36e5,k=(v+tl[1])/2*h,e=(kw+tl[2])/2*h;tp.km+=k;if(S.erpm===0&&tl[3]===0)tp.ek+=k;if(tp.hk!=null&&(run||S.md==='HV'||S.md==='CHG'||S.md==null&&tp.eng))tp.hk+=k;if(e>0)tp.o+=e;else tp.i-=e}
  tl=[now,v,kw,S.erpm];tp.t1=now;if(!simT&&now-tps>15000){tps=now;store.set('tp_'+CAR,tp)}}
 const per=(e,km)=>km>=1?nf(e/km*100,1):'--',kml=(km,f)=>f>=.5?nf(km/f,1):'--';
 function tpDraw(){const C=CARS[CAR];$('tpb').hidden=!!C.ev;$('tpv').hidden=!C.ev;if(C.ev)return;const x=tp||store.get('tp_'+CAR,null),n=x&&x.o-x.i,f=x&&tpFuel(x);
  $('tph').textContent=x?(io?'本次行程':'上次未結束的行程'):'本次行程';
- $('gt').innerHTML=tile([['距離',x?nf(x.km,1):'--','km'],['時間',x?hm(x.t1-x.t0):'--',''],['放出電量',x?nf(x.o,2):'--','度'],['回充電量',x?nf(x.i,2):'--','度'],['淨用電',x?nf(n,2):'--','度'],['平均電耗',x?per(n,x.km):'--','度／100 km'],['用掉汽油',f==null?'--':'約 '+nf(f,1),'L'],['平均油耗',f==null?'--':f===0&&x.ek>0?'沒用油':kml(x.km,f),f>=.5?'km／L':''],['純電行駛',x&&x.km>.1?nf(Math.min(100,x.ek/x.km*100)):'--','%'],['剩餘汽油',nf(S.fuel,1),'L']]);
+ $('gt').innerHTML=tile([['距離',x?nf(x.km,1):'--','km'],['時間',x?hm(x.t1-x.t0):'--',''],['放出電量',x?nf(x.o,2):'--','度'],['回充電量',x?nf(x.i,2):'--','度'],['淨用電',x?nf(n,2):'--','度'],['平均電耗',x?per(n,x.km):'--','度／100 km'],['用掉汽油',f==null?'--':'約 '+nf(f,1),'L'],['平均油耗',f==null?'--':f===0&&x.ek>0?'沒用油':kml(x.km,f),f>=.5?'km／L':''],['純電行駛',x&&x.km>.1?nf(Math.min(100,x.ek/x.km*100)):'--','%'],['剩餘汽油',nf(S.fuel,1),'L'],['推估續航用的油耗',nf(fuRate(),1),'km／L']]);
  $('te').disabled=!x||simT;const L=store.get('tl_'+CAR,[]),q=CAR+L.length+(L[L.length-1]?.t||'');if(q===tpq)return;tpq=q;
  const t=$('tt');t.innerHTML=L.length?'<tr><th>日期</th><th>km</th><th>淨用電</th><th>汽油</th><th></th></tr>':'';$('tx').disabled=!L.length;$('tn').textContent=L.length?'':'還沒有存下的行程。';if(!L.length)return;
  const s=L.reduce((a,r)=>[a[0]+r.km,a[1]+r.o-r.i,a[2]+(r.f||0)],[0,0,0]),row=(a,b)=>{const w=t.insertRow();a.forEach(v=>w.insertCell().textContent=v);const c=w.insertCell();if(b)c.append(b);return w};
@@ -959,7 +961,7 @@ function drawCar(kw,out,inn){
    +[[s.le,'引擎','le'],[s.lm,'馬達','lm'],[s.lr,'後馬達','lr']].map(([p,n,d])=>p?`<text id="${d}" x="${p[0].toFixed(1)}" y="${p[1].toFixed(1)}" font-size="13" font-weight="600" text-anchor="middle" class="h">${n}</text>`:'').join('')
    +(c.ev||!s.le?'':T('ect',s.le[0].toFixed(1),(s.le[1]+21).toFixed(1),'font-size="21" font-weight="700" text-anchor="middle" class="h"')+T('el',s.le[0].toFixed(1),(s.le[1]+35).toFixed(1),'font-size="12" font-weight="600" text-anchor="middle" class="h"')+T('iat',s.le[0].toFixed(1),(s.le[1]+53).toFixed(1),'font-size="15" font-weight="600" text-anchor="middle" class="h" style="fill:#9fd8ff"'))+`<g id="tvg"><rect x="236" y="140" width="120" height="70" fill="transparent"/>`+T('tv',352,188,'font-size="32" font-weight="700" text-anchor="end" class="h" style="fill:#d9bcff"')+T('td',352,206,'font-size="14" font-weight="600" text-anchor="end" class="h"')+'</g>'
    
-   +(c.ev?'':`<g transform="translate(16 472)" fill="none" stroke="#a9bcc0" stroke-width="1.6"><path d="M0 14V0H9V14M-2 14H11M2 3H7V6H2ZM9 7H12V11Q14 13 15 11V4L12 1"/></g><text x="38" y="486" class="m" font-size="15" id="ful">汽油</text><rect x="74" y="475" width="110" height="10" rx="5" fill="#20343a"/><rect id="fub" x="74" y="475" width="0" height="10" rx="5"/>`+T('fuv',258,488,'font-size="25" font-weight="700" text-anchor="end"')+T('fur',348,487,'class="m" font-size="15" text-anchor="end"'))
+   +(c.ev?'':`<g transform="translate(16 472)" fill="none" stroke="#a9bcc0" stroke-width="1.6"><path d="M0 14V0H9V14M-2 14H11M2 3H7V6H2ZM9 7H12V11Q14 13 15 11V4L12 1"/></g><text x="38" y="486" class="m" font-size="15" id="ful">汽油</text><rect x="74" y="475" width="94" height="10" rx="5" fill="#20343a"/><rect id="fub" x="74" y="475" width="0" height="10" rx="5"/>`+T('fuv',256,488,'font-size="24" font-weight="700" text-anchor="end"')+T('fur',348,487,'class="m" font-size="15" text-anchor="end"'))
    +T('sp',118,194,'font-size="42" font-weight="300" text-anchor="middle"')+`<rect id="dr" x="124" y="126" width="112" height="25" rx="12.5" fill="${out?'#3a2c08':inn?'#0a3a32':'#1c282b'}" stroke="${col}"/>`+T('dir',180,145.5,`font-size="13.5" font-weight="600" text-anchor="middle" style="fill:${out||inn?col:'#a5b5b4'}"`)}
  const set=(i,v)=>{const e=$(i);if(e&&e.textContent!==v)e.textContent=v},W=wheels(),mx=Math.max(...W.map(q=>q.p??0));
  { // 引擎、馬達亮燈：黃＝出力、青＝回收、橘＝引擎運轉
@@ -971,7 +973,7 @@ function drawCar(kw,out,inn){
  {const p=CARS[CAR].ev?0:foot(),a=Math.PI*.95,z=a+Math.PI*1.1*Math.abs(p),q=x=>[180+62.5*Math.cos(x),92+62.5*Math.sin(x)].map(v=>v.toFixed(1)).join(' ');$('pf').setAttribute('d',Math.abs(p)>.01?`M${q(a)}A62.5 62.5 0 ${z-a>Math.PI?1:0} 1 ${q(z)}`:'');$('pf').setAttribute('stroke',p<0?PC.brk(p):PC.acc)}
  const pa=$('pa'),m=Math.PI*1.5,h=Math.PI*.55,[kn,kx]=kwR(kw,stl);set('k0','−'+kn);set('k1','+'+kx+' kW');if(kw==null||(!out&&!inn))pa.setAttribute('d','');else{const a=m+h*(out?Math.min(1,kw/kx):-Math.min(1,-kw/kn)),q=x=>[180+72*Math.cos(x),92+72*Math.sin(x)].map(v=>v.toFixed(1)).join(' ');pa.setAttribute('d',`M${q(Math.min(a,m))}A72 72 0 0 1 ${q(Math.max(a,m))}`);pa.setAttribute('stroke',out?PC.use:PC.reg)}
  [1,0,3,2].forEach((w,i)=>{const d=W[w],lo=d.p!=null&&d.p<mx-4;set('tp'+i,nf(d.p));set('tt'+i,nf(d.t)+'°C');$('tb'+i).setAttribute('stroke',lo?'#ff8a5c':mk?mk['2f8f72']:'#2f8f72');$('tp'+i).style.fill=lo?'#ff8a5c':''});
- if(!c.ev){const f=S.fuel,k=fuKm(),q=fuC(),z=f==null?0:Math.min(1,f/(TANK[CAR]||50));set('fuv',f==null?'--':nf(f,1)+' L');$('fuv').style.fill=q;set('fur',f==null?'沒讀到油量':k==null?(q?q==='#ff5a4d'?'快沒油了':'油不多了':'剩 '+nf(z*100)+'%'):'約 '+nf(k)+' km');$('fur').style.fill=q;$('fub').setAttribute('width',(110*z).toFixed(1));$('fub').setAttribute('fill',q||'#e9f1f0')}
+ if(!c.ev){const f=S.fuel,k=fuKm(),q=fuC(),z=f==null?0:Math.min(1,f/(TANK[CAR]||50));set('fuv',f==null?'--':nf(f,1)+' L');$('fuv').style.fill=q;set('fur',f==null?'沒讀到油量':k==null?(q?q==='#ff5a4d'?'快沒油了':'油不多了':'剩 '+nf(z*100)+'%'):'約 '+nf(k)+' km');$('fur').style.fill=q;$('fub').setAttribute('width',(94*z).toFixed(1));$('fub').setAttribute('fill',q||'#e9f1f0')}
  set('so',S.soc==null?'--':nf(S.soc)+'%');set('bt',nf(S.tmax)+' °C');if($('ect')){const e=S.cool;set('ect',e==null?'':nf(e)+'°C');set('el',e==null?'':'冷卻液');{const i=S.iat;set('iat',i==null?'':'進氣 '+nf(i)+'°C')}$('ect').style.fill=e>=105?'#ff4d4d':e<60?'#7cc4ff':'#ffb27a'} // 引擎冷卻液溫度：未熱車藍、熱車橘、過熱紅
 set('tv',nf(S.v12,v42On()?2:1)+' V');{const n=Date.now(),p=hist.filter(h=>n-h[0]>=5e4).pop(),d=p&&S.v12!=null?S.v12-p[1]:null,k=d==null?0:Math.abs(d)<(v42On()?.03:.2)?0:Math.sign(d),a=S.a12;set('td',(d==null?'':k?(k>0?'▲ ':'▼ ')+nf(Math.abs(d),2):'穩定')+(a==null?'':(d==null?'':'　')+(Math.abs(a)<.3?'0 A':(a>0?'充 ':'放 ')+nf(Math.abs(a),1)+' A')));$('td').style.fill=k>0?'#4ce0a0':k<0?'#ffb35c':'#a9b7bd';$('tvg').onclick=()=>show(2)}if($('dms'))$('dms').onclick=()=>{show(4);dmA='mode';$('da').value='mode';dmReset();$('dm').textContent='';$('dq').scrollIntoView()};
  const cs=document.querySelectorAll('#cl .cell'),on=S.soc==null?0:Math.round(cs.length*S.soc/100);cs.forEach((e,i)=>e.setAttribute('opacity',i<on?.95:.18))}
