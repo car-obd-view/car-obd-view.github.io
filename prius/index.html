@@ -747,8 +747,21 @@ function hbDraw(){const h=simT?simH:hbGet(),n=NOM[CAR],cw=qk===CAR+simT?capSum()
 let evm=0,evc=null,evb={},evl=[],evs=0,evq='';
 const EV0=[40,5.74404,8.33824e-4],evE=(c,v)=>c[0]/v+c[1]+c[2]*v*v;
 // 建議曲線：每百公里度數＝a/v＋b＋c·v²。車友 3 點推算當起點（每 20 km/h 算 5 分鐘份量），再依自己車上的實測加權修正；跑不到 1 公里或淨回充的格子不用
+// 從行程紀錄（每 10 秒一點）自動重算：只用引擎沒轉、前後時速差 3 以內的段；整趟電量下降功率卻是負的＝當時方向反了，轉正；電量變化不到 1% 無法判斷就不用
+let evtC=null,evtR={};function evTrip(){if(evtC===CAR)return evtR;evtC=CAR;evtR={};const x0=store.get('evx_'+CAR,0);
+ for(const r of store.get('tl_'+CAR,[])){if(r.t<x0)continue;const T=store.get(tkK(r.t),null);if(!Array.isArray(T))continue;let E=0,Q=0;const G=[];
+  for(let i=1;i<T.length;i++){const a=T[i-1],b=T[i],dt=b[0]-a[0];if(!(dt>0&&dt<=15)||a[4]!==0||b[4]!==0||a[1]==null||b[1]==null||a[2]==null||b[2]==null)continue;
+   E+=(a[2]+b[2])/2*dt;if(a[3]!=null&&b[3]!=null)Q+=a[3]-b[3];if(Math.min(a[1],b[1])>=15&&Math.abs(a[1]-b[1])<=3)G.push([a,b,dt])}
+  if(Math.abs(Q)<1||!E)continue;const z=E*Q<0?-1:1;
+  for(const [a,b,dt] of G){const k=Math.floor((a[1]+b[1])/20),e=evtR[k]||(evtR[k]=[0,0,0]);e[0]+=dt;e[1]+=(evFl(z*a[2])+evFl(z*b[2]))/2*dt/3600+evKE(a[1],b[1]);e[2]+=(a[1]+b[1])/2*dt/3600}}
+ return evtR}
+// 帶入以前的紀錄：先用行程重算的，沒有才用 1.0.49 以前的圖（ev_，差 35% 以內）；同時速的新資料滿 1 分鐘就取代
+function evOld(){const A=evTrip(),B=store.get('ev_'+CAR,{})||{},R=[],ok=(e,t,m)=>e&&e[0]>=t&&e[2]>0&&e[1]>0&&Math.abs(e[1]/e[2]*100/evE(EV0,e[2]/e[0]*3600)-1)<=m;
+ for(const k of new Set([...Object.keys(A),...Object.keys(B)])){if(evb[k]&&evb[k][0]>=60)continue;if(ok(A[k],120,.5))R.push(A[k]);else if(ok(B[k],20,.35))R.push(B[k])}
+ return R.sort((a,b)=>a[2]/a[0]-b[2]/b[0])}
 function evFit(){const R=[];let own=0;for(const v of[20,40,60,80,100,120])R.push([v,evE(EV0,v),300]);
  for(const k in evb){const [t,e,d]=evb[k];if(t>=60&&d>=1&&e>0){const w=Math.min(t,7200);R.push([d/t*3600,e/d*100,w]);own+=w}}
+ for(const [t,e,d] of evOld())if(d>=1){const w=Math.min(t,300);R.push([d/t*3600,e/d*100,w]);own+=w}
  if(!own)return {c:EV0,p:0};
  const S0=on=>{const n=on.length,A=on.map(()=>Array(n+1).fill(0));for(const [v,y,w] of R){const x=on.map(i=>i?i>1?v*v/1e4:1:10/v);for(let i=0;i<n;i++){for(let j=0;j<n;j++)A[i][j]+=w*x[i]*x[j];A[i][n]+=w*x[i]*y}}
   for(let i=0;i<n;i++)for(let j=0;j<n;j++)if(j!==i){const q=A[j][i]/A[i][i];for(let k=i;k<=n;k++)A[j][k]-=q*A[i][k]}
@@ -769,12 +782,14 @@ function evAdd(now,sim){evLoad();const kw=evKw(),v=S.spd;
 function evDraw(){evLoad();const C=CARS[CAR];$('eb').hidden=!!C.ev;if(C.ev)return;const ref=CAR==='prius';$('er').hidden=!ref;
  const X=v=>34+v*2.4,Y=e=>202-Math.max(0,Math.min(20,e))*9,kw=evKw(),v=S.spd,on=v>=15&&kw>0&&!(S.erpm>0),P=Object.entries(evb).filter(([,e])=>e[0]>=60&&e[2]>0&&e[1]>0).map(([,e])=>[e[2]/e[0]*3600,e[2]/e[1],e[0],e[1]/e[0]*3600]);
  const s=on?`目前 ${nf(v)} km/h：${nf(kw,1)} kW，${v/kw<100?'每度電 '+nf(v/kw,1)+' 公里':'幾乎不用電'}`:S.erpm>0?'引擎運轉中，暫停統計耗電。':P.length?`已累積 ${P.length} 個時速區間。`:'以純電穩定行駛時，會自動累積您車上的實測。';
- const F=evFit(),evRef=v=>100/evE(F.c,v);if(ref)$('er').textContent=F.p?`虛線是建議曲線，會依您車上的實測自動修正，目前您的資料占 ${nf(F.p*100)}%。起點是一位 Prius PHEV 車友 41、60、121 km/h 的畫面推算。`:'虛線是建議曲線，起點是一位 Prius PHEV 車友 41、60、121 km/h 的畫面推算。您跑滿 1 公里的時速區間會自動拿來修正它。';$('et').textContent=s;const key=CAR+s+P.map(p=>p[2]|0);if(key===evq)return;evq=key;let h='';
+ const O=evOld().map(e=>[e[2]/e[0]*3600,e[2]/e[1]]);
+ const F=evFit(),evRef=v=>100/evE(F.c,v);if(ref)$('er').textContent=F.p?`虛線是建議曲線，會依您車上的實測自動修正，目前您的資料占 ${nf(F.p*100)}%。起點是一位 Prius PHEV 車友 41、60、121 km/h 的畫面推算。`:'虛線是建議曲線，起點是一位 Prius PHEV 車友 41、60、121 km/h 的畫面推算。您跑滿 1 公里的時速區間會自動拿來修正它。';$('et').textContent=s+(O.length?` 灰圈是從以前的紀錄自動帶入（${O.length} 個時速），同時速的新資料滿 1 分鐘就會取代。`:'');const key=CAR+s+O.length+'/'+P.map(p=>p[2]|0);if(key===evq)return;evq=key;let h='';
  for(const e of[0,5,10,15,20])h+=`<path d="M34 ${Y(e)}H346" stroke="#324246" stroke-width="${e?.6:1.2}"/><text x="29" y="${Y(e)+4}" text-anchor="end">${e}</text>`;
  for(let q=0;q<=130;q+=20)h+=`<text x="${X(q)}" y="217" text-anchor="middle">${q}</text>`;
  h+='<text x="6" y="14">km／度（越高越省）</text><text x="346" y="229" text-anchor="end">km/h</text>';
  if(ref){let d='';for(let q=20;q<=130;q+=2)d+=(d?'L':'M')+X(q).toFixed(1)+' '+Y(evRef(q)).toFixed(1);h+=`<path d="${d}" fill="none" stroke="#a5b5b4" stroke-width="1.8" stroke-dasharray="5 4"/>`;
-  for(const q of[20,40,60,80,100,120])if(!P.some(p=>Math.abs(X(p[0])-X(q))<30&&Math.abs(Y(p[1])-Y(evRef(q))-15)<24))h+=`<text x="${X(q)}" y="${Y(evRef(q))+17}" text-anchor="middle">${evRef(q).toFixed(1)}</text>`}
+  for(const q of[20,40,60,80,100,120])if(!P.concat(O).some(p=>Math.abs(X(p[0])-X(q))<30&&Math.abs(Y(p[1])-Y(evRef(q))-15)<24))h+=`<text x="${X(q)}" y="${Y(evRef(q))+17}" text-anchor="middle">${evRef(q).toFixed(1)}</text>`}
+ for(const p of O)h+=`<circle cx="${X(p[0])}" cy="${Y(p[1])}" r="4" fill="none" stroke="#a5b5b4" stroke-width="2"/><text x="${X(p[0])}" y="${Y(p[1])-9}" text-anchor="middle">${p[1].toFixed(1)}</text>`;
  if(P.length>1)h+=`<path d="M${P.map(p=>X(p[0]).toFixed(1)+' '+Y(p[1]).toFixed(1)).join('L')}" fill="none" stroke="#58d0b4" stroke-width="2.4"/>`;
  for(const p of P)h+=`<circle cx="${X(p[0])}" cy="${Y(p[1])}" r="4.5" fill="#58d0b4"/><text class="y" x="${X(p[0])}" y="${Y(p[1])-9}" text-anchor="middle">${p[1].toFixed(1)}</text>`;
  if(on)h+=`<circle cx="${X(Math.min(v,130))}" cy="${Y(v/kw)}" r="6" fill="none" stroke="#ffd85a" stroke-width="2.5"/>`;
@@ -1089,7 +1104,7 @@ function pick(c){noAuto();Ble.last=null;if(io)stop('已換車，請重新連線�
 for(const c in CARS){const b=document.createElement('button');b.textContent=CARS[c].name;b.dataset.c=c;b.setAttribute('role','radio');b.onclick=()=>{if(c!==CAR)pick(c)};$('car').append(b)}
 $('tg').onclick=()=>{$('tgv').hidden=!$('tgv').hidden;tgT=0;draw()};$('te').onclick=()=>{if(!tp)tp=store.get('tp_'+CAR,null);const s=tp&&tp.km<.3;tpEnd();if(s)$('tn').textContent='這趟不到 0.3 公里，沒有存下。';draw()};
 $('tx').onclick=()=>out(CARS[CAR].file+'_行程_'+today()+'.csv','\ufeff開始時間,分鐘,公里,純電公里,放出度數,回充度數,淨用電度數,汽油公升,開始電量%,結束電量%\n'+store.get('tl_'+CAR,[]).map(r=>[new Date(r.t).toLocaleString('zh-TW',{hour12:false}).replace(',',''),(r.ms/6e4).toFixed(0),r.km,r.ek,r.o,r.i,(r.o-r.i).toFixed(3),(r.v===3||r.f===0?r.f:null)??'',r.s0?.toFixed(1)??'',r.s1?.toFixed(1)??''].join(',')).join('\n'));
-$('ec').onclick=()=>{evLoad();evb={};evl=[];store.set('ev2_'+CAR,evb);evq='';draw()};
+$('ec').onclick=()=>{evLoad();evb={};evl=[];store.set('ev2_'+CAR,evb);store.set('ev_'+CAR,{});store.set('evx_'+CAR,Date.now());evtC=null;evq='';draw()};
 $('sb').onclick=()=>{sport=!sport;T={};cvKey='';draw()};$('gb').onclick=()=>gtSet(true);$('gy').onclick=()=>{const k=Object.keys(GS);gtSt=k[(k.indexOf(gtSt)+1)%k.length];store.set('gts',gtSt);gtGo()};$('gsv').onclick=gtTap;$('gx').onclick=()=>gtSet(false);$('gz').onclick=()=>{gtEn=!gtEn;store.set('gtl',gtEn?'en':'zh');draw()};addEventListener('resize',()=>gtOn&&!pipOn&&draw());document.addEventListener('fullscreenchange',()=>{if(!APP&&gtOn&&!document.fullscreenElement)gtSet(false)});$('lb').onclick=()=>{lampOn=!lampOn;db=[];dec=ep=null;draw()};$('sr').onclick=()=>{best={};T={};draw()};
 $('con').onclick=toggle;$('demo').onclick=()=>{noAuto();start(Sim)};
 $('kb').onclick=()=>{noAuto();if(io)stop('換接收器');Native.forget();knownUi();auto=true;start(Nat)};
