@@ -100,7 +100,7 @@ pre{background:var(--pl);border-radius:12px;padding:12px;font-size:13px;white-sp
 <p class="n">不用先到 iPhone「設定」裡配對。清單找不到時，關閉其他 OBD App、把接收器拔下重插再試。仍找不到，可能是接收器不支援 BLE 藍牙。連上但沒有數字，請確認車子是 READY。</p></details><details><summary>安卓手機</summary><p class="n">安卓請優先用 App 版，傳統藍牙和 BLE 接收器都能連，也會記住接收器。用這個網頁的話，要用 Chrome 開啟，而且只支援 BLE 接收器。</p></details><h2 style="margin-top:6px">工具</h2>
 <label class="ck"><input type="checkbox" id="inv">充電、放電方向相反時勾選</label>
 <div class="r"><button id="ga2" class="p">全部讀值</button><button id="vsb">車輛設定與預設值</button></div><div class="r"><button id="rec">開始記錄行程</button><button id="exp">匯出行程 CSV</button><button id="tp">讀胎壓</button><button id="dt">讀故障碼</button><button id="cp">複製診斷紀錄</button></div>
-<p id="tm" role="status"></p><table id="dl"></table><div id="dq"><h2>找訊號（車門、門鎖、駕駛模式）</h2><p class="n">這些訊號沒有公開資料，要在自己的車上找。只讀取，不寫入車子。</p><label class="n">要找的項目 <select id="da" style="min-height:44px;font-size:16px"></select></label><p id="dg" class="n"></p><div class="r"><button id="ds"></button><button id="dx" disabled>複製結果</button><button id="dz">移除已加入的</button></div><p id="dm" role="status"></p><table id="dmr"></table></div><h2>診斷紀錄</h2><pre id="log">（尚無資料）</pre>
+<p id="tm" role="status"></p><table id="dl"></table><div id="dq"><h2>找訊號（車門、門鎖、駕駛模式）</h2><p class="n">這些訊號沒有公開資料，要在自己的車上找。只讀取，不寫入車子。</p><label class="n">要找的項目 <select id="da" style="min-height:44px;font-size:16px"></select></label><p id="dg" class="n"></p><div class="r"><button id="ds"></button><button id="dx" disabled>複製結果</button><button id="dsh" disabled>分享結果</button><button id="dz">移除已加入的</button></div><p id="dm" role="status"></p><table id="dmr"></table></div><h2>診斷紀錄</h2><pre id="log">（尚無資料）</pre>
 <p class="n">本頁只送讀取指令，不清故障碼、不改設定。資料只留在這支手機。看完請拔下接收器，避免耗 12V 電瓶。開車時請勿操作。</p>
 <details id="cr1"><summary>版權與授權</summary>
 <p class="n"><b>Prius PHEV 儀表</b>　© 2026 car-obd-view。保留所有權利。車友測試用，未經同意請勿改作、轉售或另行散布。</p>
@@ -998,11 +998,11 @@ $('vq').oninput=()=>{const q=$('vq').value.trim().toLowerCase();document.querySe
 $('vsb').onclick=()=>show(7);vBuild();
 /* 找訊號：只送 22 讀取。選一個項目，照指示切換狀態走兩輪；同一狀態每次都一樣、換狀態才變的位元才算 */
 const OC=['關好','打開'],SGT={mode:['駕駛模式',['Normal','Eco','Sport']],dfl:['左前車門',OC],dfr:['右前車門',OC],drl:['左後車門',OC],drr:['右後車門',OC],tg:['尾門',OC],hd:['引擎蓋',OC],lk:['門鎖',['未上鎖','已上鎖']]};
-const DMR={m:[['7C0','10'],['7C4','10'],['7D2','10'],['7D2','11'],['7D2','15'],['7D2','1F'],['7B0','10'],['7A1','10']],b:[['750:40','10'],['750:40','11'],['750:40','12'],['750:40','20'],['750:40','21'],['7C0','10'],['7C0','11']]},DMN={'7C0':'儀表','7C4':'冷氣','7D2':'油電系統','7B0':'煞車','7A1':'方向盤','750:40':'車身'};
+const DMR={m:[['7C0','10'],['7C4','10'],['7D2','10'],['7D2','11'],['7D2','15'],['7D2','1F'],['7B0','10'],['7A1','10'],...['11','12','15','16','18','1F','20','21','28','38','50'].map(d=>['7C0',d]),...['12','16','18','20','21','28','38','50'].map(d=>['7D2',d]),['700','10'],['700','11'],['700','1F'],['750:40','10'],['750:40','11']],b:[['750:40','10'],['750:40','11'],['750:40','12'],['750:40','20'],['750:40','21'],['7C0','10'],['7C0','11']]},DMN={'7C0':'儀表','7C4':'冷氣','7D2':'油電系統','7B0':'煞車','7A1':'方向盤','700':'引擎','750:40':'車身'};
 let SG=store.get('sg',{}),dmA='mode',dmS=0,dmL={},dmC=[],dmT='',dmK=null,sgBad={},dmRun=0,dmQuit=0,dmSim=null;
 const dmG=()=>dmA==='mode'?'m':'b',dmQ=()=>SGT[dmA][1],dmN=()=>dmQ().length*2+1,dmD=i=>dmQ()[i%dmQ().length];
-const dmBtn=()=>{$('ds').textContent=dmS<dmN()?`第 ${dmS+1}／${dmN()} 步：${SGT[dmA][0]}「${dmD(dmS)}」，按這裡讀取`:'重新開始';$('dg').textContent=dmA==='mode'?'停車、P 檔、READY。每次切好模式再按，不要踩踏板、不要動冷氣。':'停車、P 檔。不踩煞車按電源鍵，讓儀表亮起就好，不要 READY，引擎才不會突然啟動。每次只動這一項。'};
-function dmReset(all){dmS=0;dmC=[];dmT='';dmK=null;if(all)dmL={};$('dx').disabled=true;$('dmr').innerHTML='';dmBtn()}
+const dmBtn=()=>{$('ds').textContent=dmS<dmN()?`第 ${dmS+1}／${dmN()} 步：${SGT[dmA][0]}「${dmD(dmS)}」，按這裡讀取`:'重新開始';$('dg').textContent=dmA==='mode'?'一定要停好、打 P 檔、READY 再做，車子在動時讀到的都不能用。每次切好模式再按，不要踩踏板、不要動冷氣。':'停車、P 檔。不踩煞車按電源鍵，讓儀表亮起就好，不要 READY，引擎才不會突然啟動。每次只動這一項。'};
+function dmReset(all){dmS=0;dmC=[];dmT='';dmK=null;if(all)dmL={};$('dx').disabled=$('dsh').disabled=true;$('dmr').innerHTML='';dmBtn()}
 // 每步讀兩次：兩次不同的位元是雜訊，不採用
 function dmFind(C,N){const o=[];for(const k of C[C.length-1].keys()){const q=C.map(m=>m.get(k));if(q.some(x=>!x||x[0].length!==q[0][0].length||x[1].length!==x[0].length))continue;
   for(let i=0;i<q[0][0].length;i++){let m=255;q.forEach(([a,b],j)=>{m&=~(a[i]^b[i]);if(j>=N)m&=~(a[i]^q[j%N][0][i])});let c=0;for(const x of q.slice(1,N))c|=x[0][i]^q[0][0][i];m&=c;const v=q.slice(0,N).map(x=>x[0][i]&m),r=new Set(v).size;if(r>1)o.push({k,i,m,v,r})}}
@@ -1014,7 +1014,8 @@ const sgTiles=()=>CAR==='prius'?Object.keys(SG).filter(k=>SGT[k]).map(k=>{const 
 const sgWarn=()=>CAR==='prius'&&S.sg?Object.keys(S.sg).filter(k=>SG[k]&&S.sg[k]!=null).map(k=>SGT[k][1]===OC&&S.sg[k]===1?SGT[k][0]+'開':'').filter(Boolean):[];
 $('da').innerHTML=Object.keys(SGT).map(k=>`<option value="${k}">${SGT[k][0]}</option>`).join('');$('da').onchange=e=>{dmA=e.target.value;dmReset();$('dm').textContent=''};
 $('dz').onclick=()=>{SG={};sgSave();delete S.sg;$('dm').textContent='已移除加到畫面的項目。';draw()};
-$('dx').onclick=async()=>{try{await clip(dmT);$('dm').textContent='已複製。'}catch{$('dm').textContent='無法自動複製，請截圖。'}};
+$('dx').onclick=async()=>{const b=$('dx');try{await clip(dmT);b.textContent='已複製，請到對話貼上'}catch{b.textContent='無法複製，請按分享'}setTimeout(()=>b.textContent='複製結果',5000)};
+$('dsh').onclick=async()=>{try{if(APP)return Native.share(dmT);if(!navigator.share)throw 0;await navigator.share({text:dmT})}catch(x){if(x?.name!=='AbortError')$('dsh').textContent='無法分享，請按複製'}};
 // 斷線就等自動重連，接著做；只有按停止、按中斷或 2 分鐘連不回來才結束
 async function dmWait(say){const t=Date.now();say('藍牙斷了，正在等它自動重連，連上會接著做…');while(Date.now()-t<12e4){if(dmQuit)throw {t:'已停止，進度有保留。'};if(!auto)break;if(elm&&elm.rdy)return elm;await new Promise(r=>setTimeout(r,300))}throw {t:'連線中斷，進度有保留。重新連線後再按一次，會從剛才的地方接著做。'}}
 $('ds').onclick=async()=>{const say=s=>$('dm').textContent=s;if(dmRun){dmQuit=1;return say('正在停止…')}
@@ -1024,7 +1025,7 @@ $('ds').onclick=async()=>{const say=s=>$('dm').textContent=s;if(dmRun){dmQuit=1;
  let e=elm,good=null,to=0,nd=0,cnt=0;const p=sim?'【模擬】':'',g=dmG(),N=dmQ().length,key='dml_'+g;busy=true;dmRun=1;dmQuit=0;for(const b of ['da','dt','tp'])$(b).disabled=true;$('ds').textContent='停止（進度會保留）';if(sim){io.dm=dmS%N;io.da=Object.keys(SGT).indexOf(dmA)}
  // 讀一筆：回傳資料、0＝車子拒絕、null＝沒這筆、-1＝剛斷線要重讀
  const rd=async(h,c)=>{if(dmQuit)throw {t:'已停止，進度有保留。'};if(elm!==e){if(sim)throw {t:'模擬已結束。'};e=await dmWait(say);to=nd=0;stat('找訊號中，其他頁暫停更新')}
-  if(!sim&&++cnt%150===0){try{await get('spd')}catch{}if(S.spd>0)throw {t:'車子動了，已停止，進度有保留。'}}
+  if(!sim&&cnt++%40===0){const v=await e.all('7D2','221F0D').then(b=>b[0],()=>null);if(v>0)throw {t:`車子在動（${v} km/h），這一步不算。請停好、打 P 檔再按一次，進度有保留。`};if(elm!==e)return -1}
   const one=async(h,c)=>{try{const b=await e.all(h,c);S.ok=Date.now();to=0;return b}catch(x){if(/拒絕/.test(x.message)){S.ok=Date.now();to=0;return 0}if(x.message==='逾時')to++;else to=0;return null}};
   const b=await one(h,c);if(elm!==e)return -1;if(b!==null){good=[h,c];nd=0;return b}
   // 沒資料時，拿之前回過的那筆確認車子還醒著，才能把這個電腦當作沒有
@@ -1032,15 +1033,17 @@ $('ds').onclick=async()=>{const say=s=>$('dm').textContent=s;if(dmRun){dmQuit=1;
   if(to>=4)throw {t:'接收器沒有回應，已停止，進度有保留。請按「中斷」再「連線」，或拔下重插。'};
   if(good&&++nd%8===0){let ok=null;for(let i=0;i<3&&ok===null&&elm===e&&!dmQuit;i++){ok=await one(...good);if(ok===null)await new Promise(r=>setTimeout(r,500))}if(elm!==e)return -1;if(ok===null&&!dmQuit)throw {t:'車子沒有回應，已停止，進度有保留。請確認電源還開著，再按一次接著做。'}}
   return null};
- try{stat('找訊號中，其他頁暫停更新');if(!dmL[g]&&!sim){const o=store.get(key,null);if(o&&o.end)dmL[g]=o.L}
+ try{stat('找訊號中，其他頁暫停更新');if(!dmL[g]&&!sim){const o=store.get(key,null);if(o&&o.n>=DMR[g].length)dmL[g]=o.L}
   if(!dmL[g]){const A=DMR[g],o=!sim&&store.get(key,null)||{n:0,j:0,L:[],mute:{}},keep=()=>{o.g=good;if(!sim)store.set(key,o)};good=o.g||null;let t0=Date.now(),f0=(o.n+o.j/256)/A.length;
    try{for(;o.n<A.length;o.n++,o.j=0){const [h,d]=A[o.n];let z=o.z||0;o.z=0;for(;o.j<256&&!o.mute[h];o.j++){
      if(o.j%4===0){const q=(o.n+o.j/256)/A.length,s=(Date.now()-t0)/1000,r=q-f0;say(`${p}先找車子有哪些資料（${DMN[h]||h}）：${Math.round(q*100)}%，找到 ${o.L.length} 筆${s>8&&r>.005?`，約剩 ${Math.max(1,Math.ceil(s*(1-q)/r/60))} 分鐘`:''}。只需做一次，做完會記住。`)}
      const c='22'+d+x2(o.j),b=await rd(h,c);if(b===-1){o.j--;continue}if(b){o.L.push([h,c]);z=-1e9}else if(b===0)z=-1e9;else if(++z>=8)o.mute[h]=1;o.z=z;if(o.j%16===15)keep()}o.z=0}}
    catch(x){keep();throw x}
    if(!o.L.length){store.del(key);return say('沒有電腦回應，請確認車子的電源有開。')}o.end=1;keep();dmL[g]=o.L}
-  const L=dmL[g],Q=dmK||L,M=new Map;for(let r=0;r<2;r++)for(let j=0;j<Q.length;j++){if(j%8===0)say(`${p}讀取「${dmD(dmS)}」：${Math.round((r*Q.length+j)/Q.length*50)}%，請先不要動`);
+  const L=[...dmL[g]];if(!sim&&g==='m'){const H=new Set(L.map(q=>q.join(' ')));for(const [h,c] of xs.f)if(c.startsWith('22')&&!H.has(h+' '+c))L.push([h,c])} // 全車掃描找到的也一起比
+  const Q=dmK||L,M=new Map;for(let r=0;r<2;r++)for(let j=0;j<Q.length;j++){if(j%8===0)say(`${p}讀取「${dmD(dmS)}」：${Math.round((r*Q.length+j)/Q.length*50)}%，請先不要動`);
     const [h,c]=Q[j],k=h+' '+c,b=await rd(h,c);if(b===-1){j--;continue}if(b){r?M.get(k)?.push(b):M.set(k,[b])}else M.delete(k)}
+  const mv=sim?0:Math.max(0,...(M.get('7D2 221F0D')||[]).map(b=>b[0]));if(mv)throw {t:`讀取時車子在動（${mv} km/h），這一步不算。請停好、打 P 檔再按一次。`};
   for(const [k,v] of M)if(v.length<2)M.delete(k);dmC[dmS++]=M;
   if(dmS===N+1){const w=new Set(dmFind(dmC,N).map(q=>q.k));dmK=L.filter(q=>w.has(q.join(' ')));if(!dmK.length)dmS=dmN()}
   if(dmS<dmN())say(`${p}「${dmD(dmS-1)}」讀完。請改成「${dmD(dmS)}」，等 3 秒再按下一步。`);
@@ -1048,7 +1051,7 @@ $('ds').onclick=async()=>{const say=s=>$('dm').textContent=s;if(dmRun){dmQuit=1;
    T.innerHTML=o.length?'<tr><th>來源</th>'+dmQ().map(s=>`<th>${s}</th>`).join('')+'<th></th></tr>':'';
    for(const q of o.slice(0,12)){const w=T.insertRow();[(DMN[q.k.split(' ')[0]]||'')+' '+q.k+' #'+(q.i+1),...q.v.map(x2)].forEach(v=>w.insertCell().textContent=v);
     const b=document.createElement('button'),a=dmA;b.textContent='加到畫面';b.disabled=q.r<N;b.onclick=()=>{SG={...SG,[a]:{k:q.k,i:q.i,m:q.m,v:q.v}};sgBad={};sgSave();say(`${p}已加入，「即時」頁會顯示${SGT[a][0]}${a==='mode'?'，外框和地面跟著換色':''}。`);draw()};w.insertCell().append(b)}
-   dmT=[(sim?'【模擬資料】':'')+'找訊號：'+SGT[dmA][0]+' '+new Date().toLocaleString('zh-TW',{hour12:false}),`比對 ${L.length} 筆，候選 ${o.length} 個`,...o.slice(0,40).map(q=>`${q.k} #${q.i+1} 遮罩${x2(q.m)} `+q.v.map((v,j)=>dmQ()[j]+'='+x2(v)).join(' ')),'','[原始資料]',...L.map(([h,c])=>h+' '+c+' = '+dmC.slice(0,N+1).map(m=>m.has(h+' '+c)?hex(m.get(h+' '+c)[0]):'--').join('／'))].join('\n');$('dx').disabled=false}
+   dmT=[(sim?'【模擬資料】':'')+'找訊號：'+SGT[dmA][0]+' '+new Date().toLocaleString('zh-TW',{hour12:false}),`比對 ${L.length} 筆，候選 ${o.length} 個`,...o.slice(0,40).map(q=>`${q.k} #${q.i+1} 遮罩${x2(q.m)} `+q.v.map((v,j)=>dmQ()[j]+'='+x2(v)).join(' ')),'','[有變動的資料]（每步讀兩次，不同用 ~ 隔開）',...L.map(([h,c])=>[h+' '+c,dmC.slice(0,N+1).map(m=>m.has(h+' '+c)?[...new Set(m.get(h+' '+c).map(hex))].join('~'):'--')]).filter(r=>new Set(r[1]).size>1).map(r=>r[0]+' = '+r[1].join('／'))].join('\n');$('dx').disabled=$('dsh').disabled=false}
  }catch(x){if(!x.t)throw x;say(p+x.t)}
  finally{busy=false;dmRun=0;for(const b of ['da','dt','tp'])$(b).disabled=false;dmBtn();if(!io)draw()}};dmBtn();
 const report=()=>{const f=full,o=[(f.sim?'【模擬資料】':'')+f.car+' 全部讀值 '+f.t,'重點：'+f.note.join('；'),'故障碼：'+f.q.text,...f.q.rows.map(r=>r.join(' '))];let g='';
