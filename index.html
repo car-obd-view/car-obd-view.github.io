@@ -75,7 +75,7 @@ pre{background:var(--pl);border-radius:12px;padding:12px;font-size:13px;white-sp
 <section id="s5" hidden><p id="tpv" class="n" hidden>RZ 目前讀不到車速，無法記錄行程。</p><div id="tpb"><h2 id="tph" style="margin-top:6px">本次行程</h2><div class="g" id="gt"></div>
 <p class="n" id="tpn">連線後自動記錄並存在這支手機，30 分鐘內重新連線會接續同一趟；移除 App 或清除資料就會消失，要保留請匯出。汽油是油箱讀數的前後差，油面會晃，用不到 1 公升時誤差很大。</p>
 <div class="r"><button id="te">結束並存下這趟</button><button id="tx">匯出行程紀錄</button><button id="tg" aria-expanded="false">看這趟的曲線</button></div><div id="tgv" hidden></div>
-<h2>行程紀錄</h2><p id="tn" class="n"></p><table id="tt"></table><div id="eb"><h2>時速與耗電</h2><p id="et" class="n"></p><svg id="ev" viewBox="0 0 360 232" role="img" aria-label="時速與每度電可跑公里數的關係圖"></svg>
+<h2>行程紀錄</h2><p id="tn" class="n"></p><table id="tt"></table><div id="eb"><h2>時速與耗電</h2><div class="g" id="ea"></div><p id="ean" class="n"></p><p id="et" class="n"></p><svg id="ev" viewBox="0 0 360 232" role="img" aria-label="時速與每度電可跑公里數的關係圖"></svg>
 <p class="n">單位是每度電跑幾公里，越高越省電。圓點是您車上的實測，只收引擎沒轉、車速穩定的片段，並扣掉慢慢加減速的影響，換算成等速用電，每格累積 1 分鐘以上才顯示。上下坡、冷氣和風都有影響，多跑幾趟、來回都開會比較準。<span id="er">虛線是推算的參考值：用一位 Prius PHEV 車友 41、60、121 km/h 的行車畫面算出，只有 3 點。</span></p><button id="ec">清除耗電記錄</button></div></div></section>
 <section id="s6" hidden><div class="r"><button id="fa2" class="p">暫停</button><button id="fc" disabled>複製給 Claude</button><button id="fx" disabled>匯出全部 CSV</button></div><p id="am" role="status"></p>
 <input id="aq" type="search" placeholder="搜尋，例如：溫度、電壓、胎壓" aria-label="搜尋項目" style="width:100%;font-size:16px"><label class="ck"><input type="checkbox" id="ah">只看會變動的</label><div id="al"></div>
@@ -879,6 +879,11 @@ let evtC=null,evtR={};function evTrip(){if(evtC===CAR)return evtR;evtC=CAR;evtR=
 function evOld(){const A=evTrip(),B=store.get('ev_'+CAR,{})||{},R=[],ok=(e,t,m)=>e&&e[0]>=t&&e[2]>0&&e[1]>0&&Math.abs(e[1]/e[2]*100/evE(EV0,e[2]/e[0]*3600)-1)<=m;
  for(const k of new Set([...Object.keys(A),...Object.keys(B)])){if(evb[k]&&evb[k][0]>=60)continue;if(ok(A[k],120,.5))R.push(A[k]);else if(ok(B[k],20,.35))R.push(B[k])}
  return R.sort((a,b)=>a[2]/a[0]-b[2]/b[0])}
+// 總平均：等速＝綠點（沒有就用灰圈）的總里程／總度數；實際＝沒用引擎的行程總里程／淨用電，方向反的用電量變化轉正
+function evAvg(){const G=Object.values(evb).filter(e=>e[0]>=60&&e[2]>0&&e[1]>0),c=(G.length?G:evOld()).reduce((a,e)=>[a[0]+e[2],a[1]+e[1]],[0,0]);let k=0,n=0,m=0;
+ const L=store.get('tl_'+CAR,[]).slice();if(tp&&!simT&&!tp.eng&&tp.ek>0)L.push({...tp,f:0});
+ for(const r of L){if(r.f!==0||!(r.km>=1)||r.s0==null||r.s1==null)continue;const q=r.s0-r.s1;let e=r.o-r.i;if(q<1)continue;if(e<0)e=-e;if(!e||r.km/e>20)continue;k+=r.km;n+=e;m++}
+ return {s:c[1]>0?c[0]/c[1]:null,t:n>0?k/n:null,m,k}}
 function evFit(){const R=[];let own=0;for(const v of[20,40,60,80,100,120])R.push([v,evE(EV0,v),300]);
  for(const k in evb){const [t,e,d]=evb[k];if(t>=60&&d>=1&&e>0){const w=Math.min(t,7200);R.push([d/t*3600,e/d*100,w]);own+=w}}
  for(const [t,e,d] of evOld())if(d>=1){const w=Math.min(t,300);R.push([d/t*3600,e/d*100,w]);own+=w}
@@ -903,6 +908,7 @@ function evDraw(){evLoad();const C=CARS[CAR];$('eb').hidden=!!C.ev;if(C.ev)retur
  const X=v=>34+v*2.4,Y=e=>202-Math.max(0,Math.min(20,e))*9,kw=evKw(),v=S.spd,on=v>=15&&kw>0&&!(S.erpm>0),P=Object.entries(evb).filter(([,e])=>e[0]>=60&&e[2]>0&&e[1]>0).map(([,e])=>[e[2]/e[0]*3600,e[2]/e[1],e[0],e[1]/e[0]*3600]);
  const s=on?`目前 ${nf(v)} km/h：${nf(kw,1)} kW，${v/kw<100?'每度電 '+nf(v/kw,1)+' 公里':'幾乎不用電'}`:S.erpm>0?'引擎運轉中，暫停統計耗電。':P.length?`已累積 ${P.length} 個時速區間。`:'以純電穩定行駛時，會自動累積您車上的實測。';
  const O=evOld().map(e=>[e[2]/e[0]*3600,e[2]/e[1]]);
+ const V=evAvg(),vh=tile([['等速總平均',V.s?nf(V.s,1):'--','km／度'],['實際純電平均',V.t?nf(V.t,1):'--','km／度']]);if(evDraw.h!==vh){evDraw.h=vh;$('ea').innerHTML=vh}$('ean').textContent=V.t?`實際純電平均：${V.m} 趟沒用引擎的行程、共 ${nf(V.k)} km，含起步、停等和冷氣。`:'實際純電平均要有沒用引擎、超過 1 公里的行程才會出現。';
  const F=evFit(),evRef=v=>100/evE(F.c,v);if(ref)$('er').textContent=F.p?`虛線是建議曲線，會依您車上的實測自動修正，目前您的資料占 ${nf(F.p*100)}%。起點是一位 Prius PHEV 車友 41、60、121 km/h 的畫面推算。`:'虛線是建議曲線，起點是一位 Prius PHEV 車友 41、60、121 km/h 的畫面推算。您跑滿 1 公里的時速區間會自動拿來修正它。';$('et').textContent=s+(O.length?` 灰圈是從以前的紀錄自動帶入（${O.length} 個時速），同時速的新資料滿 1 分鐘就會取代。`:'');const key=CAR+s+O.length+'/'+P.map(p=>p[2]|0);if(key===evq)return;evq=key;let h='';
  for(const e of[0,5,10,15,20])h+=`<path d="M34 ${Y(e)}H346" stroke="#324246" stroke-width="${e?.6:1.2}"/><text x="29" y="${Y(e)+4}" text-anchor="end">${e}</text>`;
  for(let q=0;q<=130;q+=20)h+=`<text x="${X(q)}" y="217" text-anchor="middle">${q}</text>`;
