@@ -394,7 +394,7 @@ class Sim{
  // 外層：模仿接收器的標頭開關與手動封包
  ans(c){if(/^ATH[01]$/.test(c))this.H=+c[3];if(/^ATCAF[01]$/.test(c))this.raw=c[5]==='0';if(/^AT[ZD]$/.test(c)){this.H=0;this.raw=false}
   if(c.startsWith('AT'))return this.car(c);
-  let L;if(this.raw){const B=c.match(/^400322(....)/);if(B)return this.dm==null?'NO DATA':B[1]==='10A3'&&!this.nofake?'40056210A3'+(this.bx??(this.dm?1<<this.da:0)).toString(16).padStart(2,'0').toUpperCase()+(Date.now()>>6&255).toString(16).padStart(2,'0').toUpperCase():'40037F2231';const m=c.match(/^(?:2A)?(03(22....)|30)/);if(!m)return 'NO DATA';
+  let L;if(this.raw){const B=c.match(/^400322(....)/);if(B)return B[1]==='1029'?'4004621029'+(this.dm==null&&(Date.now()-this.t0)%24e3>16e3?'01':'00'):this.dm==null?'NO DATA':B[1]==='10A3'&&!this.nofake?'40056210A3'+(this.bx??(this.dm?1<<this.da:0)).toString(16).padStart(2,'0').toUpperCase()+(Date.now()>>6&255).toString(16).padStart(2,'0').toUpperCase():'40037F2231';const m=c.match(/^(?:2A)?(03(22....)|30)/);if(!m)return 'NO DATA';
    if(m[2]){L=this.car(m[2]).split('\r');this.pend=L.slice(1);L=L.slice(0,1)}else{L=this.pend||[];this.pend=null;if(!L.length)return 'NO DATA'}}
   else L=this.car(c).split('\r');
   if(this.H||L[0]==='NO DATA')return L.join('\r');
@@ -629,12 +629,12 @@ async function loop(id,name){const FAST=CARS[CAR].fast,SLOW=CARS[CAR].slow;let i
   if(go&&(s==='v12'||s==='v7c')&&S.v12!=null&&!v42On())vAt();
   if(tab===1&&(wantCells||Date.now()-cAt>15000)){wantCells=false;cAt=Date.now();try{await get('cells')}catch(e){$('cs').textContent='電芯讀取失敗：'+e.message}}
   if(Date.now()-tAt>20000&&!busy&&!(sport&&S.spd>0)){tAt=Date.now();for(const k of ['tid','tire','tt']){if(id!==run)return;try{await get(k)}catch{}}}
-  {const n=Date.now();evAdd(n,simT);tpAdd(n);capAdd(n)}
+  {const n=Date.now();for(const f of [()=>evAdd(n,simT),()=>tpAdd(n),()=>capAdd(n)])try{f()}catch(e){console.warn(e)}} // 統計出錯不能讓畫面停住
   if(recOn)trip.push([Date.now(),S.spd,S.soc,S.v,S.a,S.rpm,S.tq,S.v12,S.cool,S.oil,S.tmax,S.iat]);
   if(Date.now()-Math.max(S.ok||0,t0)>18e4)return stop('車輛 3 分鐘沒有回應，已自動中斷，避免耗 12V 電瓶。'+(APP&&auto?'重新打開 App 會自動再連。':''),1);
   if(!S.ok||Date.now()-S.ok>8000)stat('已接上接收器，但車輛沒有回應。請確認車子是 READY 狀態。',1);else stat(name+'｜更新中'+(recOn?'｜記錄 '+trip.length+' 筆':''));
   draw();await new Promise(r=>setTimeout(r,15))}}
-function stop(msg,bad){run++;SG=store.get('sg',{});sgBad={};if(io&&!(io instanceof Sim))store.set('ev_'+(evLoad(),CAR),evb);else evc=null;evl=[];gtMax=null;db=[];dec=ep=null;eps=[];tpStop();hbq='';simH={};rr=[];const o=io;io=null;elm=null;o&&o.close();for(const k in S)delete S[k];$('con').textContent='連線';$('demo').disabled=false;stat(msg,bad);try{wake&&wake.release()}catch{}wake=null;draw()}
+function stop(msg,bad){run++;SG=sgLoad();sgBad={};if(io&&!(io instanceof Sim))store.set('ev_'+(evLoad(),CAR),evb);else evc=null;evl=[];gtMax=null;db=[];dec=ep=null;eps=[];tpStop();hbq='';simH={};rr=[];const o=io;io=null;elm=null;o&&o.close();for(const k in S)delete S[k];$('con').textContent='連線';$('demo').disabled=false;stat(msg,bad);try{wake&&wake.release()}catch{}wake=null;draw()}
 /* 自動重連：斷線後 3、5、10、15、30 秒…再試，約 10 分鐘後暫停；按「中斷」就不再試 */
 let auto=false,rt=0,rn=0;
 const known=()=>APP?Native.saved():Ble.last?.name||(Ble.last?'接收器':'');
@@ -724,7 +724,7 @@ let qk='',qw=0;
 function capNew(s){return {s0:s,s,q:0,x:s,xq:0}}
 function capEnd(){const g=qs.g,d=g.s0-g.x;if(Math.abs(d)>=4&&d*g.xq>0){qs.D+=Math.abs(d);qs.Q+=Math.abs(g.xq);qs.n++;if(qs.D>120){qs.D/=2;qs.Q/=2;qs.n/=2}}}
 function capSum(){if(!qs)return {D:0,Q:0,n:0};const g=qs.g,d=g?g.s0-g.x:0,k=g&&Math.abs(d)>=4&&d*g.xq>0;return {D:qs.D+(k?Math.abs(d):0),Q:qs.Q+(k?Math.abs(g.xq):0),n:qs.n+(k?1:0),w:qs.D+Math.abs(d)}}
-function capAdd(now){const a=amp(),s=S.soc,key=CAR+simT;if(qk!==key){qk=key;const o=simT?null:store.get('cap_'+CAR,null);qs=o&&o.g?o:{D:0,Q:0,n:0,g:null,t:0,a:null}}
+function capAdd(now){const a=amp(),s=S.soc,key=CAR+simT;if(!qs||qk!==key){qk=key;const o=simT?null:store.get('cap_'+CAR,null);qs=o&&o.g?o:{D:0,Q:0,n:0,g:null,t:0,a:null}}
  if(a==null||s==null)return;const g=qs.g;
  if(!g)qs.g=capNew(s);else if(now-qs.t>5000||now<qs.t){if(Math.abs(s-g.s)>.8){capEnd();qs.g=capNew(s)}}
  else{g.q+=(a+qs.a)/2*(now-qs.t)/36e5;g.s=s;const d=g.s0-s,m=g.s0-g.x;
@@ -880,7 +880,7 @@ function drawCar(kw,out,inn){
    +RC(tint(dc?s.back.replace('stroke="#2b8f73" stroke-width=".8" opacity=".28"',`stroke="${dc}" stroke-width=".9" opacity=".4"`):s.back))+s.ins+`<g>${plug?flow(s.chg,'ff',col):out||inn?flow(s.fl,inn?'fb':'ff',col):''}${rq&&!plug?flow(s.flr,rq<0?'fb':'ff',rq<0?'#4ce0c0':Y):''}${S.dc>.5?flow(s.fa,'ff','#c79bff').replace('stroke-width="5"','stroke-width="3"').replace('stroke-width="13"','stroke-width="8"'):''}</g>`+(s.cp?`<circle cx="${s.cp[0].toFixed(1)}" cy="${s.cp[1].toFixed(1)}" r="4" fill="${plug?'#4ce0c0':'#0a1f1c'}" stroke="#4ce0c0" stroke-width="1.4" opacity="${plug?1:.6}"/>`:'')+RC(tint(s.shell))+tint(tag)
    +T('so',s.bc[0].toFixed(1),(s.bc[1]+2).toFixed(1),'font-size="29" font-weight="700" text-anchor="middle" class="h"')+T('bt',s.bc[0].toFixed(1),(s.bc[1]+21).toFixed(1),'font-size="15" text-anchor="middle" class="h"')+T('sl',s.bc[0].toFixed(1),(s.bc[1]+35).toFixed(1),'font-size="12" font-weight="600" text-anchor="middle" class="h"')
    +[[s.le,'引擎','le'],[s.lm,'馬達','lm'],[s.lr,'後馬達','lr']].map(([p,n,d])=>p?`<text id="${d}" x="${p[0].toFixed(1)}" y="${p[1].toFixed(1)}" font-size="13" font-weight="600" text-anchor="middle" class="h">${n}</text>`:'').join('')
-   +(c.ev||!s.le?'':T('ect',s.le[0].toFixed(1),(s.le[1]+21).toFixed(1),'font-size="21" font-weight="700" text-anchor="middle" class="h"')+T('el',s.le[0].toFixed(1),(s.le[1]+35).toFixed(1),'font-size="12" font-weight="600" text-anchor="middle" class="h"')+T('iat',s.le[0].toFixed(1),(s.le[1]+53).toFixed(1),'font-size="15" font-weight="600" text-anchor="middle" class="h" style="fill:#9fd8ff"'))+`<g id="tvg"><rect x="236" y="140" width="120" height="70" fill="transparent"/>`+T('tv',352,188,'font-size="32" font-weight="700" text-anchor="end" class="h" style="fill:#d9bcff"')+T('td',352,206,'font-size="14" font-weight="600" text-anchor="end" class="h"')+'</g>'
+   +(c.ev||!s.le?'':T('ect',s.le[0].toFixed(1),(s.le[1]+21).toFixed(1),'font-size="21" font-weight="700" text-anchor="middle" class="h"')+T('el',s.le[0].toFixed(1),(s.le[1]+35).toFixed(1),'font-size="12" font-weight="600" text-anchor="middle" class="h"')+T('iat',s.le[0].toFixed(1),(s.le[1]+53).toFixed(1),'font-size="15" font-weight="600" text-anchor="middle" class="h" style="fill:#9fd8ff"'))+`<g id="tvg"><rect x="236" y="140" width="120" height="70" fill="transparent"/>`+T('tv',352,188,'font-size="32" font-weight="700" text-anchor="end" class="h" style="fill:#d9bcff"')+T('td',352,206,'font-size="14" font-weight="600" text-anchor="end" class="h"')+'</g>'+T('sgw',352,229,'font-size="18" font-weight="700" text-anchor="end" class="h" style="fill:#ff5a4d"')
    
    +(c.ev?'':`<g transform="translate(16 472)" fill="none" stroke="#a9bcc0" stroke-width="1.6"><path d="M0 14V0H9V14M-2 14H11M2 3H7V6H2ZM9 7H12V11Q14 13 15 11V4L12 1"/></g><text x="38" y="486" class="m" font-size="15" id="ful">汽油</text><rect x="74" y="475" width="94" height="10" rx="5" fill="#20343a"/><rect id="fub" x="74" y="475" width="0" height="10" rx="5"/>`+T('fuv',256,488,'font-size="24" font-weight="700" text-anchor="end"')+T('fur',348,487,'class="m" font-size="15" text-anchor="end"'))
    +T('sp',118,194,'font-size="42" font-weight="300" text-anchor="middle"')+`<rect id="dr" x="124" y="126" width="112" height="25" rx="12.5" fill="${out?'#3a2c08':inn?'#0a3a32':'#1c282b'}" stroke="${col}"/>`+T('dir',180,145.5,`font-size="13.5" font-weight="600" text-anchor="middle" style="fill:${out||inn?col:'#a5b5b4'}"`)}
@@ -895,6 +895,7 @@ function drawCar(kw,out,inn){
  const pa=$('pa'),m=Math.PI*1.5,h=Math.PI*.55,[kn,kx]=kwR(kw,stl);set('k0','−'+kn);set('k1','+'+kx+' kW');if(kw==null||(!out&&!inn))pa.setAttribute('d','');else{const a=m+h*(out?Math.min(1,kw/kx):-Math.min(1,-kw/kn)),q=x=>[180+72*Math.cos(x),92+72*Math.sin(x)].map(v=>v.toFixed(1)).join(' ');pa.setAttribute('d',`M${q(Math.min(a,m))}A72 72 0 0 1 ${q(Math.max(a,m))}`);pa.setAttribute('stroke',out?PC.use:PC.reg)}
  [1,0,3,2].forEach((w,i)=>{const d=W[w],lo=d.p!=null&&d.p<mx-4;set('tn'+i,d.n);set('tp'+i,nf(d.p));set('tt'+i,nf(d.t)+'°C');$('tb'+i).setAttribute('stroke',lo?'#ff8a5c':mk?mk['2f8f72']:'#2f8f72');$('tp'+i).style.fill=lo?'#ff8a5c':''});
  if(!c.ev){const f=S.fuS,k=fuKm(),q=fuC(),z=f==null?0:Math.min(1,f/(TANK[CAR]||50));set('fuv',f==null?'--':nf(f,1)+' L');$('fuv').style.fill=q;set('fur',f==null?'沒讀到油量':k==null?(q?q==='#ff5a4d'?'快沒油了':'油不多了':'剩 '+nf(z*100)+'%'):'約 '+nf(k)+' km');$('fur').style.fill=q;$('fub').setAttribute('width',(94*z).toFixed(1));$('fub').setAttribute('fill',q||'#e9f1f0')}
+ set('sgw',sgWarn().join('・'));
  set('so',S.soc==null?'--':nf(socD())+'%');set('sl',S.soc==null||CAR!=='prius'?'':dOn()?'儀表電量':'實際電量');set('bt',nf(S.tmax)+' °C');if($('ect')){const e=S.cool;set('ect',e==null?'':nf(e)+'°C');set('el',e==null?'':'冷卻液');{const i=S.iat;set('iat',i==null?'':'進氣 '+nf(i)+'°C')}$('ect').style.fill=e>=105?'#ff4d4d':e<60?'#7cc4ff':'#ffb27a'} // 引擎冷卻液溫度：未熱車藍、熱車橘、過熱紅
 set('tv',nf(S.v12,v42On()?2:1)+' V');{const n=Date.now(),p=hist.filter(h=>n-h[0]>=5e4&&n-h[0]<=9e4).pop(),d=p&&S.v12!=null?S.v12-p[1]:null,k=d==null?0:Math.abs(d)<(v42On()?.03:.2)?0:Math.sign(d),a=S.a12;set('td',(d==null?'':k?(k>0?'▲ ':'▼ ')+nf(Math.abs(d),2):'穩定')+(a==null?'':(d==null?'':'　')+(Math.abs(a)<.3?'0 A':(a>0?'充 ':'放 ')+nf(Math.abs(a),1)+' A')));$('td').style.fill=k>0?'#4ce0a0':k<0?'#ffb35c':'#a9b7bd';$('tvg').onclick=()=>show(2)}if($('dms'))$('dms').onclick=()=>{show(4);dmA='mode';$('da').value='mode';dmReset();$('dm').textContent='';$('dq').scrollIntoView()};
  const cs=document.querySelectorAll('#cl .cell'),on=S.soc==null?0:Math.round(cs.length*S.soc/100);cs.forEach((e,i)=>e.setAttribute('opacity',i<on?.95:.18))}
@@ -1006,7 +1007,9 @@ $('vsb').onclick=()=>show(7);vBuild();
 /* 找訊號：只送 22 讀取。選一個項目，照指示切換狀態走兩輪；同一狀態每次都一樣、換狀態才變的位元才算 */
 const OC=['關好','打開'],SGT={mode:['駕駛模式',['Normal','Eco','Sport']],dfl:['左前車門',OC],dfr:['右前車門',OC],drl:['左後車門',OC],drr:['右後車門',OC],tg:['尾門',OC],hd:['引擎蓋',OC],lk:['門鎖',['未上鎖','已上鎖']]};
 const DMR={m:[['7C0','10'],['7C4','10'],['7D2','10'],['7D2','11'],['7D2','15'],['7D2','1F'],['7B0','10'],['7A1','10'],...['11','12','15','16','18','1F','20','21','28','38','50'].map(d=>['7C0',d]),...['12','16','18','20','21','28','38','50'].map(d=>['7D2',d]),['700','10'],['700','11'],['700','1F'],['750:40','10'],['750:40','11']],b:[['750:40','10'],['750:40','11'],['750:40','12'],['750:40','20'],['750:40','21'],['7C0','10'],['7C0','11']]},DMN={'7C0':'儀表','7C4':'冷氣','7D2':'油電系統','7B0':'煞車','7A1':'方向盤','700':'引擎','750:40':'車身'};
-let SG=store.get('sg',{}),dmA='mode',dmS=0,dmL={},dmC=[],dmT='',dmK=null,sgBad={},dmRun=0,dmQuit=0,dmSim=null;
+// 內建：尾門，2027-01-02 在 2025 年款 Prius PHEV 實車確認（關 00、開 01）
+const SGD={tg:{k:'750:40 221029',i:0,m:1,v:[0,1]}},sgLoad=()=>({...SGD,...store.get('sg',{})});
+let sgN=0,SG=sgLoad(),dmA='mode',dmS=0,dmL={},dmC=[],dmT='',dmK=null,sgBad={},dmRun=0,dmQuit=0,dmSim=null;
 const dmG=()=>dmA==='mode'?'m':'b',dmQ=()=>SGT[dmA][1],dmN=()=>dmQ().length*2+1,dmD=i=>dmQ()[i%dmQ().length];
 const dmBtn=()=>{$('ds').textContent=dmS<dmN()?`第 ${dmS+1}／${dmN()} 步：${SGT[dmA][0]}「${dmD(dmS)}」，按這裡讀取`:'重新開始';$('dg').textContent=dmA==='mode'?'一定要停好、打 P 檔、READY 再做，車子在動時讀到的都不能用。每次切好模式再按，不要踩踏板、不要動冷氣。':'停車、P 檔。不踩煞車按電源鍵，讓儀表亮起就好，不要 READY，引擎才不會突然啟動。每次只動這一項。'};
 function dmReset(all){dmS=0;dmC=[];dmT='';dmK=null;if(all)dmL={};$('dx').disabled=$('dsh').disabled=true;$('dmr').innerHTML='';dmBtn()}
@@ -1015,12 +1018,12 @@ function dmFind(C,N){const o=[];for(const k of C[C.length-1].keys()){const q=C.m
   for(let i=0;i<q[0][0].length;i++){let m=255;q.forEach(([a,b],j)=>{m&=~(a[i]^b[i]);if(j>=N)m&=~(a[i]^q[j%N][0][i])});let c=0;for(const x of q.slice(1,N))c|=x[0][i]^q[0][0][i];m&=c;const v=q.slice(0,N).map(x=>x[0][i]&m),r=new Set(v).size;if(r>1)o.push({k,i,m,v,r})}}
  return o.sort((a,b)=>b.r-a.r)}
 const x2=v=>v.toString(16).padStart(2,'0').toUpperCase(),sgSave=()=>{if(!(io instanceof Sim))store.set('sg',SG)};
-async function sgGet(n){const K=Object.keys(SG).filter(k=>SGT[k]&&!(sgBad[k]>4));if(CAR!=='prius'||!K.length||n%3)return;const m=n/3,O=K.filter(k=>k!=='mode'),D=O.length<K.length,k=D&&(!O.length||m%2===0)?'mode':O[(D?m>>1:m)%O.length],q=SG[k],[h,c]=q.k.split(' ');let j=null;
+async function sgGet(n){const K=Object.keys(SG).filter(k=>SGT[k]&&!(sgBad[k]>4));if(CAR!=='prius'||!K.length||S.spd>0&&n%3)return;const m=sgN++,O=K.filter(k=>k!=='mode'),D=O.length<K.length,k=D&&(!O.length||m%2===0)?'mode':O[(D?m>>1:m)%O.length],q=SG[k],[h,c]=q.k.split(' ');let j=null;
  try{const b=await elm.all(h,c);j=q.v.indexOf(b[q.i]&q.m);if(j<0)j=null;sgBad[k]=0}catch{sgBad[k]=(sgBad[k]||0)+1}S.sg={...S.sg,[k]:j}}
 const sgTiles=()=>CAR==='prius'?Object.keys(SG).filter(k=>SGT[k]).map(k=>{const j=S.sg?.[k];return [SGT[k][0],j==null?'--':SGT[k][1][j],'']}):[];
 const sgWarn=()=>CAR==='prius'&&S.sg?Object.keys(S.sg).filter(k=>SG[k]&&S.sg[k]!=null).map(k=>SGT[k][1]===OC&&S.sg[k]===1?SGT[k][0]+'開':'').filter(Boolean):[];
 $('da').innerHTML=Object.keys(SGT).map(k=>`<option value="${k}">${SGT[k][0]}</option>`).join('');$('da').onchange=e=>{dmA=e.target.value;dmReset();$('dm').textContent=''};
-$('dz').onclick=()=>{SG={};sgSave();delete S.sg;$('dm').textContent='已移除加到畫面的項目。';draw()};
+$('dz').onclick=()=>{SG={...SGD};sgSave();delete S.sg;$('dm').textContent='已移除自己加入的項目，內建的尾門會保留。';draw()};
 $('dx').onclick=async()=>{const b=$('dx');try{await clip(dmT);b.textContent='已複製，請到對話貼上'}catch{b.textContent='無法複製，請按分享'}setTimeout(()=>b.textContent='複製結果',5000)};
 $('dsh').onclick=async()=>{try{if(APP)return Native.share(dmT);if(!navigator.share)throw 0;await navigator.share({text:dmT})}catch(x){if(x?.name!=='AbortError')$('dsh').textContent='無法分享，請按複製'}};
 // 斷線就等自動重連，接著做；只有按停止、按中斷或 2 分鐘連不回來才結束
