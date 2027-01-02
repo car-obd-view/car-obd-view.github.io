@@ -75,8 +75,8 @@ pre{background:var(--pl);border-radius:12px;padding:12px;font-size:13px;white-sp
 <section id="s5" hidden><p id="tpv" class="n" hidden>RZ 目前讀不到車速，無法記錄行程。</p><div id="tpb"><h2 id="tph" style="margin-top:6px">本次行程</h2><div class="g" id="gt"></div>
 <p class="n" id="tpn">連線後自動記錄並存在這支手機，30 分鐘內重新連線會接續同一趟；移除 App 或清除資料就會消失，要保留請匯出。汽油是油箱讀數的前後差，油面會晃，用不到 1 公升時誤差很大。</p>
 <div class="r"><button id="te">結束並存下這趟</button><button id="tx">匯出行程紀錄</button><button id="tg" aria-expanded="false">看這趟的曲線</button></div><div id="tgv" hidden></div>
-<h2>行程紀錄</h2><p id="tn" class="n"></p><table id="tt"></table><div id="eb"><h2>時速與耗電</h2><p id="et" class="n"></p><svg id="ev" viewBox="0 0 360 232" role="img" aria-label="時速與每百公里耗電量的關係圖"></svg>
-<p class="n">圓點是您車上的實測，只收引擎沒轉、車速穩定的片段，每格累積 20 秒以上才顯示。上下坡、冷氣和風都有影響，多跑幾趟、來回都開會比較準。<span id="er">虛線是推算的參考值：用一位 Prius PHEV 車友 41、60、121 km/h 的行車畫面算出，只有 3 點。</span></p><button id="ec">清除耗電記錄</button></div></div></section>
+<h2>行程紀錄</h2><p id="tn" class="n"></p><table id="tt"></table><div id="eb"><h2>時速與耗電</h2><p id="et" class="n"></p><svg id="ev" viewBox="0 0 360 232" role="img" aria-label="時速與每度電可跑公里數的關係圖"></svg>
+<p class="n">單位是每度電跑幾公里，越高越省電。圓點是您車上的實測，只收引擎沒轉、車速穩定的片段，每格累積 20 秒以上才顯示。上下坡、冷氣和風都有影響，多跑幾趟、來回都開會比較準。<span id="er">虛線是推算的參考值：用一位 Prius PHEV 車友 41、60、121 km/h 的行車畫面算出，只有 3 點。</span></p><button id="ec">清除耗電記錄</button></div></div></section>
 <section id="s6" hidden><div class="r"><button id="fa2" class="p">暫停</button><button id="fc" disabled>複製給 Claude</button><button id="fx" disabled>匯出全部 CSV</button></div><p id="am" role="status"></p>
 <input id="aq" type="search" placeholder="搜尋，例如：溫度、電壓、胎壓" aria-label="搜尋項目" style="width:100%;font-size:16px"><label class="ck"><input type="checkbox" id="ah">只看會變動的</label><div id="al"></div>
 <p class="n">只送讀取指令。車子沒有回應的項目，第一輪讀完後會自動隱藏；變淡的是停止回應、保留最後一次的數值。</p><h2>找出更多項目（全車掃描）</h2><p class="n">問遍車上每個電腦，把資料庫沒收錄的資料也找出來，加進上面的清單。沒有公開換算公式，所以顯示原始代碼；有「？」的名稱是舊款 Prius 的定義，只供參考。停車、P 檔、READY 使用，全部掃完可能要半小時以上，可以隨時停，下次接著掃。</p><label class="n">範圍 <select id="xe" style="min-height:44px;font-size:16px"></select></label><div class="r"><button id="xb"></button><button id="xz">清除掃描結果</button></div><p id="xm" role="status"></p></section>
@@ -810,10 +810,10 @@ function tpAdd(now){const v=S.spd,kw=evKw();if(v==null||kw==null){tl=null;return
  if(tl&&now-tl[0]<15000){const h=(now-tl[0])/36e5,k=(v+tl[1])/2*h,e=(kw+tl[2])/2*h;tp.km+=k;if(S.erpm===0&&tl[3]===0)tp.ek+=k;if(tp.hk!=null&&(run||S.md==='HV'||S.md==='CHG'||S.md==null&&tp.eng))tp.hk+=k;if(e>0)tp.o+=e;else tp.i-=e}
  tp.vm=Math.max(tp.vm||0,v);if(S.tmax!=null)tp.tm=Math.max(tp.tm??-99,S.tmax);tkAdd(now,v,kw);
  tl=[now,v,kw,S.erpm];tp.t1=now;if(!simT&&now-tps>15000){tps=now;store.set('tp_'+CAR,tp)}}
-const per=(e,km)=>km>=1?nf(e/km*100,1):'--',kml=(km,f)=>f>=.5?nf(km/f,1):'--';
+const per=(e,km)=>km>=1&&e>0&&km/e<100?nf(km/e,1):'--',kml=(km,f)=>f>=.5?nf(km/f,1):'--';
 function tpDraw(){const C=CARS[CAR];$('tpb').hidden=!!C.ev;$('tpv').hidden=!C.ev;if(C.ev)return;const x=tp||store.get('tp_'+CAR,null),n=x&&x.o-x.i,f=x&&tpFuel(x);
  $('tph').textContent=x?(io?'本次行程':'上次未結束的行程'):'本次行程';
- $('gt').innerHTML=tile([['距離',x?nf(x.km,1):'--','km'],['時間',x?hm(x.t1-x.t0):'--',''],['放出電量',x?nf(x.o,2):'--','度'],['回充電量',x?nf(x.i,2):'--','度'],['淨用電',x?nf(n,2):'--','度'],['平均電耗',x?per(n,x.km):'--','度／100 km'],['用掉汽油',f==null?'--':'約 '+nf(f,1),'L'],['平均油耗',f==null?'--':f===0&&x.ek>0?'沒用油':kml(x.km,f),f>=.5?'km／L':''],['純電行駛',x&&x.km>.1?nf(Math.min(100,x.ek/x.km*100)):'--','%'],['剩餘汽油',nf(S.fuS,1),'L'],['推估續航用的油耗',nf(fuRate(),1),'km／L']]);
+ $('gt').innerHTML=tile([['距離',x?nf(x.km,1):'--','km'],['時間',x?hm(x.t1-x.t0):'--',''],['放出電量',x?nf(x.o,2):'--','度'],['回充電量',x?nf(x.i,2):'--','度'],['淨用電',x?nf(n,2):'--','度'],['平均電耗',x?per(n,x.km):'--','km／度'],['用掉汽油',f==null?'--':'約 '+nf(f,1),'L'],['平均油耗',f==null?'--':f===0&&x.ek>0?'沒用油':kml(x.km,f),f>=.5?'km／L':''],['純電行駛',x&&x.km>.1?nf(Math.min(100,x.ek/x.km*100)):'--','%'],['剩餘汽油',nf(S.fuS,1),'L'],['推估續航用的油耗',nf(fuRate(),1),'km／L']]);
  $('te').disabled=!x||simT;$('tg').disabled=!x;if(!x)$('tgv').hidden=true;if(!$('tgv').hidden&&Date.now()-tgT>1e4){tgT=Date.now();trShow($('tgv'),x,tp?tk:store.get(tkK(x.t0),[]),1)}$('tg').setAttribute('aria-expanded',!$('tgv').hidden);const L=store.get('tl_'+CAR,[]),q=CAR+L.length+(L[L.length-1]?.t||'');if(q===tpq)return;tpq=q;
  const t=$('tt');t.innerHTML=L.length?'<tr><th>日期</th><th>km</th><th>淨用電</th><th>汽油</th><th></th></tr>':'';$('tx').disabled=!L.length;$('tn').textContent=L.length?'點一趟可看詳細內容與曲線。'+(L.some(r=>r.v!==3&&r.f)?'舊版記錄的汽油算錯，已改顯示「--」。':''):'還沒有存下的行程。';if(!L.length)return;
  const fo=r=>r.v===3||r.f===0?r.f:null,s=L.reduce((a,r)=>[a[0]+r.km,a[1]+r.o-r.i,a[2]+(fo(r)||0)],[0,0,0]),row=(a,b)=>{const w=t.insertRow();a.forEach(v=>w.insertCell().textContent=v);const c=w.insertCell();if(b)c.append(b);return w};
@@ -824,7 +824,7 @@ function tpDraw(){const C=CARS[CAR];$('tpb').hidden=!!C.ev;$('tpv').hidden=!C.ev
 // 單趟詳細：數字＋曲線，手指在圖上滑動可讀當時的數值
 let tpo=0,tgT=0;
 function trShow(box,x,T,live){const h=(x.t1-x.t0)/36e5,n=x.o-x.i,f=live?tpFuel(x):x.f,C=t=>{const d=new Date(t);return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')},F=[['車速',1,'km/h','#8fd3ff',0],['電池功率（＋用電、−充電）',2,'kW','#ffc43d',1],['電池實際電量',3,'%','#35e0a1',0],['引擎轉速',4,'轉','#ff9d57',0],['油箱讀數',5,'L','#e9f1f0',0]];
- let H='<div class="g">'+tile([['出發',C(x.t0),''],['結束',C(x.t1),''],['距離',nf(x.km,1),'km'],['平均時速（含停車）',h>.01?nf(x.km/h):'--','km/h'],['最高時速',nf(x.vm),'km/h'],['放出電量',nf(x.o,2),'度'],['回充電量',nf(x.i,2),'度'],['淨用電',nf(n,2),'度'],['平均電耗',per(n,x.km),'度／100 km'],['用掉汽油',f==null?'--':nf(f,1),'L'],['平均油耗',f===0?'沒用油':f==null?'--':kml(x.km,f),f>=.5?'km／L':''],['純電行駛',x.km>.1?nf(Math.min(100,x.ek/x.km*100)):'--','%'],['電量變化',nf(x.s0)+'→'+nf(x.s1),'%'],['電池最高溫',nf(x.tm),'°C'],['時間長度',hm(x.t1-x.t0),'']])+'</div>';
+ let H='<div class="g">'+tile([['出發',C(x.t0),''],['結束',C(x.t1),''],['距離',nf(x.km,1),'km'],['平均時速（含停車）',h>.01?nf(x.km/h):'--','km/h'],['最高時速',nf(x.vm),'km/h'],['放出電量',nf(x.o,2),'度'],['回充電量',nf(x.i,2),'度'],['淨用電',nf(n,2),'度'],['平均電耗',per(n,x.km),'km／度'],['用掉汽油',f==null?'--':nf(f,1),'L'],['平均油耗',f===0?'沒用油':f==null?'--':kml(x.km,f),f>=.5?'km／L':''],['純電行駛',x.km>.1?nf(Math.min(100,x.ek/x.km*100)):'--','%'],['電量變化',nf(x.s0)+'→'+nf(x.s1),'%'],['電池最高溫',nf(x.tm),'°C'],['時間長度',hm(x.t1-x.t0),'']])+'</div>';
  if(T.length<3){box.innerHTML=H+'<p class="n">'+(live?'記錄滿 30 秒才有曲線。':'這趟沒有曲線（舊版記錄，或太久以前只留數字）。')+'</p>';return}
  const t0=T[0][0],t1=T[T.length-1][0],X=t=>44+(t-t0)/(t1-t0||1)*300,hh=78;let q='',y=0;const use=F.filter(([,i])=>T.some(r=>r[i]!=null&&(i!==4||r[i]>0)));
  for(const [nm,i,u,c,z] of use){const V=T.map(r=>r[i]).filter(v=>v!=null);let lo=Math.min(...V),hi=Math.max(...V);if(i===1||i===4)lo=0;if(z){lo=Math.min(lo,0);hi=Math.max(hi,0)}if(hi-lo<2)hi=lo+2;const Y=v=>y+70-(v-lo)/(hi-lo)*48;let d='',p=null;
@@ -885,17 +885,17 @@ function evAdd(now,sim){evLoad();const kw=evKw(),v=S.spd;
  e[0]+=dt;e[1]+=(kw+p[2])/2*dt/3600;e[2]+=(v+p[1])/2*dt/3600;
  if(!sim&&now-evs>10000){evs=now;store.set('ev_'+CAR,evb)}}
 function evDraw(){evLoad();const C=CARS[CAR];$('eb').hidden=!!C.ev;if(C.ev)return;const ref=CAR==='prius';$('er').hidden=!ref;
- const X=v=>34+v*2.4,Y=e=>202-Math.max(0,Math.min(25,e))*7.2,kw=evKw(),v=S.spd,on=v>=15&&kw>0&&!(S.erpm>0),P=Object.entries(evb).filter(([,e])=>e[0]>=20&&e[2]>0).map(([,e])=>[e[2]/e[0]*3600,e[1]/e[2]*100,e[0],e[1]/e[0]*3600]);
- const s=on?`目前 ${nf(v)} km/h：${nf(kw,1)} kW，每百公里 ${nf(kw/v*100,1)} 度`:S.erpm>0?'引擎運轉中，暫停統計耗電。':P.length?`已累積 ${P.length} 個時速區間。`:'以純電穩定行駛時，會自動累積您車上的實測。';
- const F=evFit(),evRef=v=>evE(F.c,v);if(ref)$('er').textContent=F.p?`虛線是建議曲線，會依您車上的實測自動修正，目前您的資料占 ${nf(F.p*100)}%。起點是一位 Prius PHEV 車友 41、60、121 km/h 的畫面推算。`:'虛線是建議曲線，起點是一位 Prius PHEV 車友 41、60、121 km/h 的畫面推算。您跑滿 1 公里的時速區間會自動拿來修正它。';$('et').textContent=s;const key=CAR+s+P.map(p=>p[2]|0);if(key===evq)return;evq=key;let h='';
- for(const e of[0,5,10,15,20,25])h+=`<path d="M34 ${Y(e)}H346" stroke="#324246" stroke-width="${e?.6:1.2}"/><text x="29" y="${Y(e)+4}" text-anchor="end">${e}</text>`;
+ const X=v=>34+v*2.4,Y=e=>202-Math.max(0,Math.min(20,e))*9,kw=evKw(),v=S.spd,on=v>=15&&kw>0&&!(S.erpm>0),P=Object.entries(evb).filter(([,e])=>e[0]>=20&&e[2]>0&&e[1]>0).map(([,e])=>[e[2]/e[0]*3600,e[2]/e[1],e[0],e[1]/e[0]*3600]);
+ const s=on?`目前 ${nf(v)} km/h：${nf(kw,1)} kW，${v/kw<100?'每度電 '+nf(v/kw,1)+' 公里':'幾乎不用電'}`:S.erpm>0?'引擎運轉中，暫停統計耗電。':P.length?`已累積 ${P.length} 個時速區間。`:'以純電穩定行駛時，會自動累積您車上的實測。';
+ const F=evFit(),evRef=v=>100/evE(F.c,v);if(ref)$('er').textContent=F.p?`虛線是建議曲線，會依您車上的實測自動修正，目前您的資料占 ${nf(F.p*100)}%。起點是一位 Prius PHEV 車友 41、60、121 km/h 的畫面推算。`:'虛線是建議曲線，起點是一位 Prius PHEV 車友 41、60、121 km/h 的畫面推算。您跑滿 1 公里的時速區間會自動拿來修正它。';$('et').textContent=s;const key=CAR+s+P.map(p=>p[2]|0);if(key===evq)return;evq=key;let h='';
+ for(const e of[0,5,10,15,20])h+=`<path d="M34 ${Y(e)}H346" stroke="#324246" stroke-width="${e?.6:1.2}"/><text x="29" y="${Y(e)+4}" text-anchor="end">${e}</text>`;
  for(let q=0;q<=130;q+=20)h+=`<text x="${X(q)}" y="217" text-anchor="middle">${q}</text>`;
- h+='<text x="6" y="14">度／100 km</text><text x="346" y="229" text-anchor="end">km/h</text>';
+ h+='<text x="6" y="14">km／度（越高越省）</text><text x="346" y="229" text-anchor="end">km/h</text>';
  if(ref){let d='';for(let q=20;q<=130;q+=2)d+=(d?'L':'M')+X(q).toFixed(1)+' '+Y(evRef(q)).toFixed(1);h+=`<path d="${d}" fill="none" stroke="#a5b5b4" stroke-width="1.8" stroke-dasharray="5 4"/>`;
   for(const q of[20,40,60,80,100,120])if(!P.some(p=>Math.abs(X(p[0])-X(q))<30&&Math.abs(Y(p[1])-Y(evRef(q))-15)<24))h+=`<text x="${X(q)}" y="${Y(evRef(q))+17}" text-anchor="middle">${evRef(q).toFixed(1)}</text>`}
  if(P.length>1)h+=`<path d="M${P.map(p=>X(p[0]).toFixed(1)+' '+Y(p[1]).toFixed(1)).join('L')}" fill="none" stroke="#58d0b4" stroke-width="2.4"/>`;
  for(const p of P)h+=`<circle cx="${X(p[0])}" cy="${Y(p[1])}" r="4.5" fill="#58d0b4"/><text class="y" x="${X(p[0])}" y="${Y(p[1])-9}" text-anchor="middle">${p[1].toFixed(1)}</text>`;
- if(on)h+=`<circle cx="${X(Math.min(v,130))}" cy="${Y(kw/v*100)}" r="6" fill="none" stroke="#ffd85a" stroke-width="2.5"/>`;
+ if(on)h+=`<circle cx="${X(Math.min(v,130))}" cy="${Y(v/kw)}" r="6" fill="none" stroke="#ffd85a" stroke-width="2.5"/>`;
  $('ev').innerHTML=h}
 function draw(){if(tab===6)return aDraw();
  const a=S.a==null?null:(inv?-S.a:S.a),kw=a==null||S.v==null?null:S.v*a/1000;
